@@ -1,10 +1,12 @@
 ## 1. **Introdução**
 
  **1.1 Tema**
+
 Desenvolvimento de um software de gestão de agendamentos e controle financeiro para profissionais autônomos 
 
 
  **1.2 Objetivo do projeto**
+ 
 O objetivo do projeto é desenvolver um software  para auxiliar profissionais autônomos na gestão de seus atendimentos, centralizando informações de clientes, agendamentos, horários disponíveis e dados financeiros. Inicialmente, o sistema será direcionado às necessidades de uma profissional da área de podologia, buscando facilitar a organização da rotina, reduzir conflitos de horários e permitir um melhor acompanhamento dos atendimentos e do faturamento.
  
  **1.3 Delimitação do problema**
