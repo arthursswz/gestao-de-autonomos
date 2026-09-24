@@ -34,19 +34,19 @@ por fim, serão apresentadas as considerações finais do projeto, juntamente co
 
 ## 2. **Descrição Geral do Problema**
 
-### 2.1 Contextualização
+**2.1 Contextualização**
 
 Profissionais autônomos que trabalham com atendimentos agendados precisam lidar diariamente com diferentes informações relacionadas aos seus clientes, horários, atendimentos e recebimentos. Quando essas informações são organizadas de forma dispersa, por meio de aplicativos de mensagens, anotações ou planilhas, torna-se mais difícil manter uma visão clara da rotina de trabalho.
 
 No contexto analisado neste projeto, a profissional atua nas áreas de podologia e manicure e realiza de forma individual atividades relacionadas à agenda, atendimento de clientes e controle financeiro. A ausência de uma ferramenta centralizada pode dificultar a consulta dos horários disponíveis, o acompanhamento dos atendimentos realizados e a visualização das informações financeiras.
 
-### 2.2 Público-Alvo
+**2.2 Público-Alvo**
 
 O público-alvo inicial do sistema é formado por profissionais autônomos que realizam atendimentos mediante agendamento, tendo como foco principal a profissional analisada durante o levantamento de requisitos, que atua nas áreas de podologia e manicure.
 
 A solução foi pensada inicialmente para atender às necessidades desse perfil, podendo futuramente ser expandida para outras categorias de profissionais autônomos.
 
-### 2.3 Problemas Identificados
+**2.3 Problemas Identificados**
 
 A partir do levantamento realizado, foram identificadas dificuldades relacionadas principalmente à organização da agenda, ao controle dos atendimentos e ao acompanhamento das informações financeiras.
 
@@ -60,13 +60,13 @@ Entre os principais problemas identificados estão:
 - realização manual de lembretes de atendimento;
 - dispersão das informações utilizadas na rotina profissional.
 
-### 2.4 Impactos do Problema
+**2.4 Impactos do Problema**
 
 A organização descentralizada dessas informações pode aumentar o tempo necessário para realizar tarefas administrativas, além de aumentar a possibilidade de esquecimentos e erros na organização dos atendimentos.
 
 A dificuldade de visualizar informações financeiras também pode prejudicar o acompanhamento do desempenho do negócio e a definição de metas.
 
-### 2.5 Solução Proposta
+**2.5 Solução Proposta**
 
 Como solução para os problemas identificados, propõe-se o desenvolvimento de um sistema web capaz de centralizar informações relacionadas aos clientes, agendamentos, horários disponíveis, histórico de atendimentos e controle financeiro.
 
