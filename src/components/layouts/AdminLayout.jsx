@@ -1,102 +1,97 @@
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import React from 'react';
+import { Outlet, NavLink } from 'react-router-dom';
 
 export function AdminLayout() {
-  const location = useLocation();
-
-  const isActive = (path) => {
-    if (path === '/admin') return location.pathname === '/admin';
-    return location.pathname.startsWith(path);
-  };
-
-  const navItems = [
-    { label: 'Dashboard', path: '/admin' },
-    { label: 'Agenda', path: '/admin/agenda' },
-    { label: 'Agendamentos', path: '/admin/agendamentos' },
-    { label: 'Clientes', path: '/admin/clientes' },
-    { label: 'Serviços', path: '/admin/servicos' },
-    { label: 'Financeiro', path: '/admin/financeiro' },
-    { label: 'Configurações', path: '/admin/configuracoes' },
+  const menuItems = [
+    { to: '/admin', label: 'Painel Geral', end: true },
+    { to: '/admin/agenda', label: 'Agenda' },
+    { to: '/admin/clientes', label: 'Clientes & Fichas' },
+    { to: '/admin/servicos', label: 'Serviços' },
+    { to: '/admin/financeiro', label: 'Financeiro' },
+    { to: '/admin/configuracoes', label: 'Configurações' },
   ];
 
   return (
-    <div className="page-container" style={{ display: 'flex', flexDirection: 'row', minHeight: '100vh' }}>
-      {/* Sidebar Administrativa */}
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--color-background)' }}>
+      {/* Barra Lateral Corrigida */}
       <aside style={{
+        width: '250px',
         backgroundColor: 'var(--color-primary)',
-        color: 'var(--text-inverse)',
-        width: '260px',
-        padding: '2rem 1.25rem',
+        color: '#ffffff',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        position: 'sticky',
-        top: 0,
-        height: '100vh'
+        padding: '1.75rem 1rem',
+        borderRight: '1px solid #4a1314'
       }}>
-        <div>
-          <div style={{ marginBottom: '2.5rem', paddingLeft: '0.75rem' }}>
-            <h2 style={{ fontSize: '1.35rem', fontWeight: '700', letterSpacing: '-0.5px' }}>Beleza & Saúde</h2>
-            <span style={{ fontSize: '0.8rem', opacity: 0.7, textTransform: 'uppercase', letterSpacing: '1px' }}>Profissional</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+          {/* Logotipo Técnico */}
+          <div style={{ padding: '0 0.75rem' }}>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: '700', color: '#ffffff', letterSpacing: '-0.3px' }}>
+              Podologia & Gestão
+            </h2>
+            <span style={{ fontSize: '0.75rem', color: '#e0c9c9', textTransform: 'uppercase', letterSpacing: '0.8px', display: 'block', marginTop: '2px' }}>
+              Painel Profissional
+            </span>
           </div>
 
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-            {navItems.map((item) => {
-              const active = isActive(item.path);
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  style={{
-                    padding: '0.8rem 1rem',
-                    borderRadius: 'var(--border-radius-sm)',
-                    fontWeight: active ? '600' : '400',
-                    backgroundColor: active ? 'rgba(255, 255, 255, 0.15)' : 'transparent',
-                    color: 'var(--text-inverse)',
-                    transition: 'all 0.2s ease',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem'
-                  }}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+          {/* Navegação com Alto Contraste */}
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+            {menuItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                style={({ isActive }) => ({
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '0.75rem 1rem',
+                  borderRadius: 'var(--border-radius-sm)',
+                  fontSize: '0.9rem',
+                  fontWeight: isActive ? '600' : '500',
+                  color: isActive ? '#ffffff' : '#f0dcdc',
+                  backgroundColor: isActive ? 'rgba(255, 255, 255, 0.16)' : 'transparent',
+                  transition: 'all var(--transition-fast)'
+                })}
+              >
+                {item.label}
+              </NavLink>
+            ))}
           </nav>
         </div>
 
-        {/* Perfil no rodapé da Sidebar */}
+        {/* Rodapé da Sidebar - Identificação da Profissional */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
           gap: '0.75rem',
           padding: '0.75rem',
-          borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-          paddingTop: '1rem'
+          backgroundColor: 'rgba(0, 0, 0, 0.18)',
+          borderRadius: 'var(--border-radius-sm)'
         }}>
           <div style={{
-            width: '38px',
-            height: '38px',
+            width: '36px',
+            height: '36px',
             borderRadius: '50%',
-            backgroundColor: 'var(--color-secondary)',
+            backgroundColor: '#ffffff',
             color: 'var(--color-primary)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontWeight: 'bold',
-            fontSize: '0.9rem'
+            fontWeight: '700',
+            fontSize: '0.85rem'
           }}>
             AS
           </div>
           <div>
-            <p style={{ fontSize: '0.9rem', fontWeight: '600', lineHeight: '1.2' }}>Ana Souza</p>
-            <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>Profissional</span>
+            <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#ffffff' }}>Ana Souza</div>
+            <div style={{ fontSize: '0.75rem', color: '#e0c9c9' }}>Podóloga & Manicure</div>
           </div>
         </div>
       </aside>
 
-      {/* Área Principal de Conteúdo */}
-      <main style={{ flex: 1, padding: '2rem 2.5rem', backgroundColor: 'var(--color-background)', overflowY: 'auto' }}>
+      {/* Conteúdo Principal */}
+      <main style={{ flex: 1, padding: '2rem 2.5rem', overflowY: 'auto' }}>
         <Outlet />
       </main>
     </div>

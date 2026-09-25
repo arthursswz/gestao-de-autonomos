@@ -1,183 +1,150 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 export function Clientes() {
-  // --- DADOS MOCKADOS ---
+  const [busca, setBusca] = useState('');
+  const [filtroTipo, setFiltroTipo] = useState('Todos');
+
   const clientes = [
-    { id: 1, name: 'Maria Silva', phone: '(11) 98765-4321', lastAppointment: '20/05/2026', status: 'Ativa' },
-    { id: 2, name: 'Juliana Santos', phone: '(11) 91234-5678', lastAppointment: '18/05/2026', status: 'Ativa' },
-    { id: 3, name: 'Ana Costa', phone: '(11) 99876-5432', lastAppointment: '15/05/2026', status: 'Ativa' },
-    { id: 4, name: 'Camila Oliveira', phone: '(11) 97654-3210', lastAppointment: '10/05/2026', status: 'Ativa' },
-    { id: 5, name: 'Fernanda Lima', phone: '(11) 96543-2109', lastAppointment: '08/05/2026', status: 'Ativa' },
-    { id: 6, name: 'Patrícia Souza', phone: '(11) 95432-1098', lastAppointment: '05/05/2026', status: 'Ativa' },
-    { id: 7, name: 'Carla Mendes', phone: '(11) 94321-0987', lastAppointment: '02/05/2026', status: 'Ativa' },
+    { id: 1, nome: 'Maria Silva', telefone: '(98) 98845-1234', condicao: 'Diabética / Unha Encravada', ultimoServico: 'Podologia Clínica', ultimaData: '22/09/2026', totalVisitas: 12 },
+    { id: 2, nome: 'Juliana Santos', telefone: '(98) 98112-9988', condicao: 'Sem restrições', ultimoServico: 'Manicure Clássica', ultimaData: '18/09/2026', totalVisitas: 5 },
+    { id: 3, nome: 'Carla Mendes', telefone: '(98) 98722-3344', condicao: 'Calosidade severa', ultimoServico: 'Desbastamento de Calos', ultimaData: '14/09/2026', totalVisitas: 8 },
+    { id: 4, nome: 'Francisca Ferreira', telefone: '(98) 98901-5566', condicao: 'Diabética', ultimoServico: 'Podogeriatria', ultimaData: '10/09/2026', totalVisitas: 19 },
+    { id: 5, nome: 'Fernanda Lima', telefone: '(98) 98433-7711', condicao: 'Sensibilidade dérmica', ultimoServico: 'Spa dos Pés', ultimaData: '02/09/2026', totalVisitas: 3 }
   ];
 
-  // Função para pegar as iniciais (Ex: Maria Silva -> MS)
-  const getInitials = (name) => {
-    const names = name.split(' ');
-    if (names.length >= 2) {
-      return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  };
+  const clientesFiltrados = clientes.filter(c => {
+    const matchBusca = c.nome.toLowerCase().includes(busca.toLowerCase()) || c.telefone.includes(busca);
+    const matchFiltro = filtroTipo === 'Todos' 
+      ? true 
+      : filtroTipo === 'Diabéticos' 
+        ? c.condicao.toLowerCase().includes('diabétic')
+        : c.ultimoServico.toLowerCase().includes('podologia');
+    return matchBusca && matchFiltro;
+  });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', height: '100%' }}>
-      
-      {/* Cabeçalho da Página */}
+    <div className="animate-fade" style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem', width: '100%' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>Clientes</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Cadastre, pesquise e acompanhe seus clientes</p>
+          <h1 style={{ fontSize: '1.65rem', fontWeight: '700', color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
+            Base de Clientes & Fichas Clínicas
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.2rem' }}>
+            Controle de histórico e prontuários de atendimento (UC02 / UC06)
+          </p>
         </div>
+        <button style={{
+          padding: '0.65rem 1.25rem',
+          backgroundColor: 'var(--color-primary)',
+          color: '#ffffff',
+          borderRadius: 'var(--border-radius-sm)',
+          fontSize: '0.875rem',
+          fontWeight: '600',
+          boxShadow: 'var(--shadow-sm)'
+        }}>
+          Novo Cadastro
+        </button>
       </header>
 
-      {/* Card Principal (Filtros e Tabela) */}
-      <main style={{ 
-        backgroundColor: 'var(--color-surface)', 
-        borderRadius: 'var(--border-radius-md)', 
-        boxShadow: 'var(--shadow-sm)', 
-        border: '1px solid var(--border-color)',
-        display: 'flex',
-        flexDirection: 'column'
-      }}>
-        
-        {/* Barra de Ferramentas (Pesquisa e Ações) */}
-        <div style={{ 
-          padding: '1.5rem', 
-          borderBottom: '1px solid var(--border-color)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '1rem'
-        }}>
-          {/* Campo de Pesquisa e Select */}
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', flex: '1 1 300px' }}>
-            <div style={{ position: 'relative', flex: '1 1 250px', maxWidth: '350px' }}>
-              <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>🔍</span>
-              <input 
-                type="text" 
-                placeholder="Buscar por nome, telefone ou CPF..." 
-                style={{
-                  width: '100%',
-                  padding: '0.6rem 1rem 0.6rem 2.5rem',
-                  borderRadius: 'var(--border-radius-sm)',
-                  border: '1px solid var(--border-color)',
-                  backgroundColor: 'var(--color-background)',
-                  outline: 'none',
-                  fontSize: '0.9rem'
-                }} 
-              />
-            </div>
-            <select style={{
-              padding: '0.6rem 1rem',
-              borderRadius: 'var(--border-radius-sm)',
-              border: '1px solid var(--border-color)',
-              backgroundColor: 'var(--color-surface)',
-              color: 'var(--text-primary)',
-              fontSize: '0.9rem',
-              outline: 'none',
-              cursor: 'pointer'
-            }}>
-              <option>Todos os clientes</option>
-              <option>Ativos</option>
-              <option>Inativos</option>
-            </select>
-          </div>
-
-          {/* Botões de Ação */}
-          <div style={{ display: 'flex', gap: '1rem' }}>
-            <button style={{
-              padding: '0.6rem 1.25rem',
-              border: '1px solid var(--border-color)',
-              borderRadius: 'var(--border-radius-sm)',
-              backgroundColor: 'var(--color-surface)',
-              color: 'var(--text-primary)',
-              fontWeight: '500',
-              fontSize: '0.9rem'
-            }}>
-              Filtros <span>▼</span>
+      {/* Barra de Filtros e Busca */}
+      <section className="card-interactive" style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+        <input
+          type="text"
+          placeholder="Buscar por nome ou telefone..."
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          style={{
+            flex: '1 1 300px',
+            padding: '0.65rem 1rem',
+            borderRadius: 'var(--border-radius-sm)',
+            border: '1px solid var(--border-color)',
+            backgroundColor: 'var(--color-background)',
+            fontSize: '0.9rem',
+            outline: 'none'
+          }}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {['Todos', 'Diabéticos', 'Podologia'].map((tipo) => (
+            <button
+              key={tipo}
+              onClick={() => setFiltroTipo(tipo)}
+              style={{
+                padding: '0.5rem 1rem',
+                borderRadius: 'var(--border-radius-sm)',
+                border: '1px solid var(--border-color)',
+                backgroundColor: filtroTipo === tipo ? 'var(--color-primary)' : 'var(--color-surface)',
+                color: filtroTipo === tipo ? '#ffffff' : 'var(--text-secondary)',
+                fontSize: '0.85rem',
+                fontWeight: '500'
+              }}
+            >
+              {tipo}
             </button>
-            <button style={{
-              padding: '0.6rem 1.25rem',
-              backgroundColor: 'var(--color-primary)',
-              color: 'white',
-              borderRadius: 'var(--border-radius-sm)',
-              fontWeight: '600',
-              fontSize: '0.9rem'
-            }}>
-              + Novo cliente
-            </button>
-          </div>
+          ))}
         </div>
+      </section>
 
-        {/* Tabela de Clientes */}
-        <div style={{ overflowX: 'auto', width: '100%' }}>
+      {/* Tabela de Clientes */}
+      <div className="card-interactive" style={{ overflow: 'hidden' }}>
+        <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '700px' }}>
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--color-background)' }}>
-                <th style={{ padding: '1rem 1.5rem', fontWeight: '600', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Nome</th>
-                <th style={{ padding: '1rem 1.5rem', fontWeight: '600', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Telefone</th>
-                <th style={{ padding: '1rem 1.5rem', fontWeight: '600', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Último atendimento</th>
-                <th style={{ padding: '1rem 1.5rem', fontWeight: '600', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Status</th>
+              <tr style={{ backgroundColor: 'var(--color-background)', borderBottom: '1px solid var(--border-color)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)' }}>
+                <th style={{ padding: '0.85rem 1.25rem' }}>Cliente</th>
+                <th style={{ padding: '0.85rem 1.25rem' }}>Telefone</th>
+                <th style={{ padding: '0.85rem 1.25rem' }}>Condição Clínica / Observação</th>
+                <th style={{ padding: '0.85rem 1.25rem' }}>Último Atendimento</th>
+                <th style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>Ações</th>
               </tr>
             </thead>
             <tbody>
-              {clientes.map((cliente) => (
-                <tr key={cliente.id} style={{ borderBottom: '1px solid var(--border-color)', transition: 'background-color 0.2s' }}>
-                  <td style={{ padding: '1rem 1.5rem' }}>
-                    <Link to={`/admin/clientes/${cliente.id}`} style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                      <div style={{ 
-                        width: '36px', 
-                        height: '36px', 
-                        borderRadius: '50%', 
-                        backgroundColor: 'var(--color-secondary)', 
-                        color: 'var(--color-primary)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: '700',
-                        fontSize: '0.9rem'
-                      }}>
-                        {getInitials(cliente.name)}
-                      </div>
-                      <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>{cliente.name}</span>
+              {clientesFiltrados.map((cliente) => (
+                <tr key={cliente.id} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '0.875rem' }}>
+                  <td style={{ padding: '1rem 1.25rem', fontWeight: '600', color: 'var(--text-primary)' }}>
+                    <Link to={`/admin/clientes/${cliente.id}`} style={{ color: 'var(--color-primary)', textDecoration: 'none' }}>
+                      {cliente.nome}
                     </Link>
                   </td>
-                  <td style={{ padding: '1rem 1.5rem', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{cliente.phone}</td>
-                  <td style={{ padding: '1rem 1.5rem', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{cliente.lastAppointment}</td>
-                  <td style={{ padding: '1rem 1.5rem' }}>
-                    <span style={{ 
-                      backgroundColor: 'var(--color-success-bg)', 
-                      color: 'var(--color-success)', 
-                      padding: '0.25rem 0.6rem', 
-                      borderRadius: 'var(--border-radius-sm)', 
-                      fontSize: '0.75rem', 
-                      fontWeight: '600'
+                  <td style={{ padding: '1rem 1.25rem', color: 'var(--text-secondary)' }}>{cliente.telefone}</td>
+                  <td style={{ padding: '1rem 1.25rem' }}>
+                    <span style={{
+                      display: 'inline-block',
+                      padding: '0.2rem 0.6rem',
+                      borderRadius: '4px',
+                      fontSize: '0.75rem',
+                      fontWeight: '600',
+                      backgroundColor: cliente.condicao.includes('Diabétic') ? 'var(--color-danger-bg)' : 'var(--color-secondary)',
+                      color: cliente.condicao.includes('Diabétic') ? 'var(--color-danger)' : 'var(--text-secondary)'
                     }}>
-                      {cliente.status}
+                      {cliente.condicao}
                     </span>
+                  </td>
+                  <td style={{ padding: '1rem 1.25rem', color: 'var(--text-secondary)' }}>
+                    <div>{cliente.ultimoServico}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{cliente.ultimaData}</div>
+                  </td>
+                  <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
+                    <Link
+                      to={`/admin/clientes/${cliente.id}`}
+                      style={{
+                        padding: '0.4rem 0.8rem',
+                        backgroundColor: 'var(--color-secondary)',
+                        color: 'var(--color-primary)',
+                        borderRadius: 'var(--border-radius-sm)',
+                        fontSize: '0.8rem',
+                        fontWeight: '600'
+                      }}
+                    >
+                      Abrir Ficha
+                    </Link>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-
-        {/* Rodapé da Tabela (Paginação) */}
-        <div style={{ padding: '1rem 1.5rem', display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border-color)', borderRadius: '4px', color: 'var(--text-muted)' }}>&lt;</button>
-            <button style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--color-primary)', color: 'white', borderRadius: '4px', fontWeight: '600' }}>1</button>
-            <button style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border-color)', borderRadius: '4px', color: 'var(--text-primary)', backgroundColor: 'var(--color-surface)' }}>2</button>
-            <button style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border-color)', borderRadius: '4px', color: 'var(--text-primary)', backgroundColor: 'var(--color-surface)' }}>3</button>
-            <button style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border-color)', borderRadius: '4px', color: 'var(--text-muted)' }}>&gt;</button>
-          </div>
-        </div>
-
-      </main>
+      </div>
     </div>
   );
 }

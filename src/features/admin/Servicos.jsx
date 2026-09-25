@@ -1,158 +1,323 @@
 import React, { useState } from 'react';
 
 export function Servicos() {
-  const [abaAtiva, setAbaAtiva] = useState('Todos');
+  const [filtroCategoria, setFiltroCategoria] = useState('Todos');
+  const [modalAberto, setModalAberto] = useState(false);
 
-  // --- DADOS MOCKADOS ---
-  const servicos = [
-    { id: 1, nome: 'Manicure Clássica', categoria: 'Manicure', duracao: '45 min', preco: 'R$ 70,00', status: 'Ativo' },
-    { id: 2, nome: 'Spa dos Pés', categoria: 'Podologia', duracao: '60 min', preco: 'R$ 120,00', status: 'Ativo' },
-    { id: 3, nome: 'Limpeza de Unhas', categoria: 'Manicure', duracao: '30 min', preco: 'R$ 50,00', status: 'Ativo' },
-    { id: 4, nome: 'Tratamento de Calos', categoria: 'Podologia', duracao: '45 min', preco: 'R$ 100,00', status: 'Ativo' },
-    { id: 5, nome: 'Pedicure Completa', categoria: 'Manicure', duracao: '60 min', preco: 'R$ 90,00', status: 'Ativo' },
-    { id: 6, nome: 'Hidratação dos Pés', categoria: 'Podologia', duracao: '45 min', preco: 'R$ 110,00', status: 'Ativo' },
-  ];
+  const [listaServicos, setListaServicos] = useState([
+    {
+      id: 1,
+      nome: 'Tratamento de Unha Encravada (Onicocriptose)',
+      categoria: 'Podologia',
+      duracao: '60 min',
+      preco: 'R$ 110,00',
+      custoMaterial: 'R$ 18,00',
+      descricao: 'Desobstrução de espícula, assepsia cirúrgica e curativo oclusivo antibacteriano.'
+    },
+    {
+      id: 2,
+      nome: 'Desbastamento de Calosidades Plantares',
+      categoria: 'Podologia',
+      duracao: '45 min',
+      preco: 'R$ 90,00',
+      custoMaterial: 'R$ 12,00',
+      descricao: 'Remoção mecânica de hiperqueratose no calcâneo e antepé com bisturi estéril.'
+    },
+    {
+      id: 3,
+      nome: 'Podogeriatria Preventiva (Pé Diabético)',
+      categoria: 'Podologia',
+      duracao: '60 min',
+      preco: 'R$ 120,00',
+      custoMaterial: 'R$ 15,00',
+      descricao: 'Corte anatómico reto, desbaste profilático e hidratação com baixa fricção.'
+    },
+    {
+      id: 4,
+      nome: 'Manicure Clássica',
+      categoria: 'Manicure',
+      duracao: '45 min',
+      preco: 'R$ 50,00',
+      custoMaterial: 'R$ 6,00',
+      descricao: 'Higienização, cutilagem técnica e esmaltação convencional com esterilização completa.'
+    },
+    {
+      id: 5,
+      nome: 'Spa dos Pés com Esfoliação Oclusiva',
+      categoria: 'Podologia',
+      duracao: '60 min',
+      preco: 'R$ 130,00',
+      custoMaterial: 'R$ 22,00',
+      descricao: 'Imersão antisséptica, esfoliação com ureia e massagem relaxante descompressiva.'
+    }
+  ]);
 
-  const categorias = ['Todos', 'Manicure', 'Podologia'];
+  const [novoServico, setNovoServico] = useState({
+    nome: '',
+    categoria: 'Podologia',
+    duracao: '60 min',
+    preco: '',
+    custoMaterial: '',
+    descricao: ''
+  });
+
+  const servicosFiltrados = listaServicos.filter((item) => {
+    if (filtroCategoria === 'Todos') return true;
+    return item.categoria === filtroCategoria;
+  });
+
+  const handleSalvarServico = (e) => {
+    e.preventDefault();
+    if (!novoServico.nome || !novoServico.preco) return;
+
+    const item = {
+      id: Date.now(),
+      nome: novoServico.nome,
+      categoria: novoServico.categoria,
+      duracao: novoServico.duracao,
+      preco: `R$ ${parseFloat(novoServico.preco).toFixed(2).replace('.', ',')}`,
+      custoMaterial: `R$ ${parseFloat(novoServico.custoMaterial || 0).toFixed(2).replace('.', ',')}`,
+      descricao: novoServico.descricao || 'Procedimento padronizado sem notas complementares.'
+    };
+
+    setListaServicos([item, ...listaServicos]);
+    setModalAberto(false);
+    setNovoServico({
+      nome: '',
+      categoria: 'Podologia',
+      duracao: '60 min',
+      preco: '',
+      custoMaterial: '',
+      descricao: ''
+    });
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', height: '100%' }}>
+    <div className="animate-fade" style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem', width: '100%' }}>
       
-      {/* Cabeçalho */}
+      {/* Cabeçalho da Página */}
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>Serviços</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Gerencie seus serviços e categorias</p>
+          <h1 style={{ fontSize: '1.65rem', fontWeight: '700', color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
+            Catálogo de Serviços & Procedimentos
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.2rem' }}>
+            Registo de protocolos clínicos, tempo de atendimento e precificação (UC01 / UC03)
+          </p>
         </div>
-        <button style={{ 
-          padding: '0.6rem 1.25rem', 
-          backgroundColor: 'var(--color-primary)', 
-          color: 'white', 
-          borderRadius: 'var(--border-radius-sm)', 
-          fontWeight: '600', 
-          fontSize: '0.9rem' 
-        }}>
-          + Novo serviço
+
+        <button
+          onClick={() => setModalAberto(true)}
+          style={{
+            padding: '0.65rem 1.25rem',
+            backgroundColor: 'var(--color-primary)',
+            color: '#ffffff',
+            borderRadius: 'var(--border-radius-sm)',
+            fontSize: '0.875rem',
+            fontWeight: '600',
+            boxShadow: 'var(--shadow-sm)'
+          }}
+        >
+          + Novo Procedimento
         </button>
       </header>
 
-      {/* Cartão Principal do Catálogo */}
-      <main style={{ 
-        backgroundColor: 'var(--color-surface)', 
-        borderRadius: 'var(--border-radius-md)', 
-        boxShadow: 'var(--shadow-sm)', 
-        border: '1px solid var(--border-color)',
-        display: 'flex',
-        flexDirection: 'column'
-      }}>
-        
-        {/* Abas de Categorias */}
-        <div style={{ display: 'flex', gap: '1rem', padding: '0 1.5rem', borderBottom: '1px solid var(--border-color)', overflowX: 'auto' }}>
-          {categorias.map(categoria => (
-            <button 
-              key={categoria}
-              onClick={() => setAbaAtiva(categoria)}
+      {/* Filtros por Segmento */}
+      <section className="card-interactive" style={{ padding: '0.85rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+        <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: '500' }}>
+          Filtrar por especialidade:
+        </span>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {['Todos', 'Podologia', 'Manicure'].map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setFiltroCategoria(cat)}
               style={{
-                padding: '1rem 0.5rem',
-                fontWeight: '600',
-                fontSize: '0.9rem',
-                color: abaAtiva === categoria ? 'var(--color-primary)' : 'var(--text-secondary)',
-                borderBottom: abaAtiva === categoria ? '2px solid var(--color-primary)' : '2px solid transparent',
-                transition: 'all 0.2s',
-                whiteSpace: 'nowrap'
+                padding: '0.45rem 1rem',
+                borderRadius: 'var(--border-radius-sm)',
+                border: '1px solid var(--border-color)',
+                backgroundColor: filtroCategoria === cat ? 'var(--color-primary)' : 'var(--color-surface)',
+                color: filtroCategoria === cat ? '#ffffff' : 'var(--text-secondary)',
+                fontSize: '0.85rem',
+                fontWeight: '600'
               }}
             >
-              {categoria}
+              {cat}
             </button>
           ))}
         </div>
+      </section>
 
-        {/* Barra de Pesquisa e Filtros */}
-        <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          <div style={{ position: 'relative', flex: '1 1 300px', maxWidth: '400px' }}>
-            <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>🔍</span>
-            <input 
-              type="text" 
-              placeholder="Buscar serviço..." 
-              style={{
-                width: '100%', padding: '0.6rem 1rem 0.6rem 2.5rem', borderRadius: 'var(--border-radius-sm)',
-                border: '1px solid var(--border-color)', backgroundColor: 'var(--color-background)',
-                outline: 'none', fontSize: '0.9rem'
-              }} 
-            />
-          </div>
-          <select style={{
-            padding: '0.6rem 1rem', borderRadius: 'var(--border-radius-sm)', border: '1px solid var(--border-color)',
-            backgroundColor: 'var(--color-surface)', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none'
-          }}>
-            <option>Status</option>
-            <option>Ativos</option>
-            <option>Inativos</option>
-          </select>
-        </div>
-
-        {/* Grelha de Cartões de Serviço */}
-        <div style={{ padding: '1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1.5rem' }}>
-          {servicos
-            .filter(servico => abaAtiva === 'Todos' || servico.categoria === abaAtiva)
-            .map(servico => (
-            <div key={servico.id} style={{
-              border: '1px solid var(--border-color)',
-              borderRadius: 'var(--border-radius-md)',
-              overflow: 'hidden',
+      {/* Grelha de Cartões Técnicos dos Serviços */}
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+        {servicosFiltrados.map((srv) => (
+          <div
+            key={srv.id}
+            className="card-interactive"
+            style={{
+              padding: '1.5rem',
               display: 'flex',
               flexDirection: 'column',
-              transition: 'transform 0.2s, box-shadow 0.2s',
-              cursor: 'pointer'
-            }}>
-              
-              {/* Espaço reservado para Imagem */}
-              <div style={{ 
-                height: '140px', 
-                backgroundColor: 'var(--color-secondary)', 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                color: 'var(--color-primary)',
-                fontSize: '2rem'
-              }}>
-                {servico.categoria === 'Manicure' ? '💅' : '🦶'}
+              justifyContent: 'space-between',
+              gap: '1.25rem',
+              borderLeft: srv.categoria === 'Podologia' ? '4px solid var(--color-primary)' : '4px solid var(--border-color)'
+            }}
+          >
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                <span style={{
+                  fontSize: '0.75rem',
+                  fontWeight: '700',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px',
+                  padding: '0.2rem 0.5rem',
+                  borderRadius: '4px',
+                  backgroundColor: srv.categoria === 'Podologia' ? 'var(--color-primary-light)' : 'var(--color-secondary)',
+                  color: srv.categoria === 'Podologia' ? 'var(--color-primary)' : 'var(--text-primary)'
+                }}>
+                  {srv.categoria}
+                </span>
+                <span style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-muted)' }}>
+                  Tempo: {srv.duracao}
+                </span>
               </div>
-
-              {/* Informações do Serviço */}
-              <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div>
-                    <h3 style={{ fontSize: '1rem', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>{servico.nome}</h3>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{servico.categoria}</span>
-                  </div>
-                  <button style={{ color: 'var(--text-muted)', fontWeight: 'bold' }}>⋮</button>
-                </div>
-                
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                  <span>⏱️ {servico.duracao}</span>
-                </div>
-                
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
-                  <span style={{ fontSize: '1.1rem', fontWeight: '700', color: 'var(--text-primary)' }}>{servico.preco}</span>
-                  <span style={{ 
-                    backgroundColor: 'var(--color-success-bg)', 
-                    color: 'var(--color-success)', 
-                    padding: '0.2rem 0.6rem', 
-                    borderRadius: 'var(--border-radius-sm)', 
-                    fontSize: '0.75rem', 
-                    fontWeight: '600' 
-                  }}>
-                    {servico.status}
-                  </span>
-                </div>
-              </div>
-              
+              <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--text-primary)', marginTop: '0.35rem' }}>
+                {srv.nome}
+              </h3>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.5rem', lineHeight: '1.5' }}>
+                {srv.descricao}
+              </p>
             </div>
-          ))}
-        </div>
 
-      </main>
+            <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Valor Cobrado</span>
+                <strong style={{ fontSize: '1.2rem', color: 'var(--color-primary)' }}>{srv.preco}</strong>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Insumos/Mat.</span>
+                <span style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)' }}>{srv.custoMaterial}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {/* Modal de Registo de Procedimento (UC01) */}
+      {modalAberto && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000,
+          padding: '1rem'
+        }}>
+          <div className="card-interactive animate-scale" style={{ width: '100%', maxWidth: '480px', padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', backgroundColor: '#ffffff' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--text-primary)' }}>Registar Procedimento</h3>
+              <button onClick={() => setModalAberto(false)} style={{ fontSize: '1.2rem', color: 'var(--text-muted)' }}>✕</button>
+            </div>
+
+            <form onSubmit={handleSalvarServico} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Título do Procedimento *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ex.: Tratamento de Granuloma"
+                  value={novoServico.nome}
+                  onChange={(e) => setNovoServico({ ...novoServico, nome: e.target.value })}
+                  style={{ width: '100%', padding: '0.6rem', borderRadius: '4px', border: '1px solid var(--border-color)', outline: 'none' }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Área de Atuação</label>
+                  <select
+                    value={novoServico.categoria}
+                    onChange={(e) => setNovoServico({ ...novoServico, categoria: e.target.value })}
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: '4px', border: '1px solid var(--border-color)', outline: 'none', backgroundColor: '#ffffff' }}
+                  >
+                    <option value="Podologia">Podologia</option>
+                    <option value="Manicure">Manicure</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Duração Média</label>
+                  <select
+                    value={novoServico.duracao}
+                    onChange={(e) => setNovoServico({ ...novoServico, duracao: e.target.value })}
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: '4px', border: '1px solid var(--border-color)', outline: 'none', backgroundColor: '#ffffff' }}
+                  >
+                    <option value="30 min">30 min</option>
+                    <option value="45 min">45 min</option>
+                    <option value="60 min">60 min</option>
+                    <option value="90 min">90 min</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Preço de Tabela (R$) *</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    placeholder="100.00"
+                    value={novoServico.preco}
+                    onChange={(e) => setNovoServico({ ...novoServico, preco: e.target.value })}
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: '4px', border: '1px solid var(--border-color)', outline: 'none' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Custo Material (R$)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="15.00"
+                    value={novoServico.custoMaterial}
+                    onChange={(e) => setNovoServico({ ...novoServico, custoMaterial: e.target.value })}
+                    style={{ width: '100%', padding: '0.6rem', borderRadius: '4px', border: '1px solid var(--border-color)', outline: 'none' }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Descrição e Cuidados Pré/Pós</label>
+                <textarea
+                  rows="2"
+                  placeholder="Orientações e detalhes do protocolo técnico"
+                  value={novoServico.descricao}
+                  onChange={(e) => setNovoServico({ ...novoServico, descricao: e.target.value })}
+                  style={{ width: '100%', padding: '0.6rem', borderRadius: '4px', border: '1px solid var(--border-color)', outline: 'none', resize: 'none' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setModalAberto(false)}
+                  style={{ padding: '0.6rem 1rem', borderRadius: '4px', border: '1px solid var(--border-color)', color: 'var(--text-secondary)', fontWeight: '600' }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '0.6rem 1.25rem', backgroundColor: 'var(--color-primary)', color: '#ffffff', borderRadius: '4px', fontWeight: '600' }}
+                >
+                  Salvar Procedimento
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

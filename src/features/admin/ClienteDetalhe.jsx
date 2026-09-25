@@ -3,159 +3,129 @@ import { useParams, Link } from 'react-router-dom';
 
 export function ClienteDetalhe() {
   const { id } = useParams();
-  
-  // Estado para controlar a aba ativa
-  const [abaAtiva, setAbaAtiva] = useState('informacoes');
+  const [abaAtiva, setAbaAtiva] = useState('prontuario');
 
-  // --- DADOS MOCKADOS ---
   const cliente = {
     nome: 'Maria Silva',
-    telefone: '(11) 98765-4321',
-    status: 'Ativa',
-    dataNascimento: '12/03/1985',
-    endereco: 'Rua das Flores, 123 - São Paulo/SP',
-    preferencias: 'Prefere não informar',
-    observacoes: 'Cliente frequente. Gosta de atendimento no período da manhã.'
+    telefone: '(98) 98845-1234',
+    dataNascimento: '12/03/1972 (54 anos)',
+    profissao: 'Professora aposentada',
+    primeiraConsulta: '14/01/2025',
+    diabetes: 'Sim (Tipo 2, sob medicação)',
+    alergias: 'Sem relatos',
+    sensibilidade: 'Alta no hálux esquerdo',
+    observacoesClinicas: 'Tendência a onicocriptose (unha encravada) bilateral no hálux. Exige corte reto anatômico e assepsia redobrada.'
   };
 
-  const ultimosAtendimentos = [
-    { id: 1, data: '20/05/2026', servico: 'Manicure Clássica', profissional: 'Ana Souza', status: 'Concluído' },
-    { id: 2, data: '25/04/2026', servico: 'Spa dos Pés', profissional: 'Ana Souza', status: 'Concluído' },
-    { id: 3, data: '08/03/2026', servico: 'Manicure Clássica', profissional: 'Ana Souza', status: 'Concluído' },
-    { id: 4, data: '02/02/2026', servico: 'Limpeza de Unhas', profissional: 'Ana Souza', status: 'Concluído' },
+  const historicoProcedimentos = [
+    { id: 1, data: '22/09/2026', servico: 'Desbastamento de Calosidade', valor: 'R$ 90,00', pagamento: 'Pix (Direto)', notas: 'Região do calcâneo desbastada com sucesso. Hidratação oclusiva aplicada.' },
+    { id: 2, data: '18/08/2026', servico: 'Tratamento de Unha Encravada (Onicocriptose)', valor: 'R$ 110,00', pagamento: 'Cartão (Repasse Salão)', notas: 'Espícula desobstruída sem intercorrências hemorrágicas.' },
+    { id: 3, data: '10/07/2026', servico: 'Podologia Geral Preventiva', valor: 'R$ 80,00', pagamento: 'Dinheiro', notas: 'Corte anatômico e lixamento plantar.' }
   ];
 
-  // Estilo para as abas de navegação
-  const getTabStyle = (abaId) => ({
-    padding: '0.75rem 1rem',
-    cursor: 'pointer',
-    fontWeight: '600',
-    fontSize: '0.9rem',
-    color: abaAtiva === abaId ? 'var(--color-primary)' : 'var(--text-secondary)',
-    borderBottom: abaAtiva === abaId ? '2px solid var(--color-primary)' : '2px solid transparent',
-    transition: 'all 0.2s'
-  });
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', height: '100%' }}>
-      
-      {/* Botão Voltar */}
+    <div className="animate-fade" style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem', width: '100%' }}>
+      {/* Navegação Retrô */}
       <div>
-        <Link to="/admin/clientes" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)', fontWeight: '500', fontSize: '0.9rem' }}>
-          <span>&larr;</span> Voltar
+        <Link to="/admin/clientes" style={{ fontSize: '0.85rem', color: 'var(--color-primary)', fontWeight: '600' }}>
+          ← Voltar para listagem de clientes
         </Link>
       </div>
 
-      {/* Card Principal de Informações */}
-      <div style={{ 
-        backgroundColor: 'var(--color-surface)', 
-        borderRadius: 'var(--border-radius-md)', 
-        boxShadow: 'var(--shadow-sm)', 
-        border: '1px solid var(--border-color)',
-        overflow: 'hidden'
-      }}>
-        
-        {/* Cabeçalho do Cliente */}
-        <div style={{ padding: '2rem 2rem 0 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-            <div style={{ 
-              width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#e9d5d5', color: 'var(--color-primary)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', fontWeight: '700'
-            }}>
-              MS
-            </div>
-            <div>
-              <h1 style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>{cliente.nome}</h1>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>📞 {cliente.telefone}</span>
-                <span style={{ backgroundColor: 'var(--color-success-bg)', color: 'var(--color-success)', padding: '0.2rem 0.6rem', borderRadius: 'var(--border-radius-sm)', fontSize: '0.75rem', fontWeight: '600' }}>
-                  {cliente.status}
-                </span>
-              </div>
-            </div>
+      {/* Cartão de Identificação Superior */}
+      <section className="card-interactive" style={{ padding: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--text-primary)' }}>{cliente.nome}</h1>
+            <span style={{ backgroundColor: 'var(--color-danger-bg)', color: 'var(--color-danger)', padding: '0.2rem 0.6rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: '700' }}>
+              Diabética
+            </span>
           </div>
-          
-          <button style={{ padding: '0.6rem 1.5rem', backgroundColor: 'var(--color-primary)', color: 'white', borderRadius: 'var(--border-radius-sm)', fontWeight: '600', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            ✏️ Editar
-          </button>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.25rem' }}>
+            Telefone: {cliente.telefone} | Paciente desde {cliente.primeiraConsulta}
+          </p>
         </div>
+        <button style={{
+          padding: '0.6rem 1.25rem',
+          backgroundColor: 'var(--color-primary)',
+          color: '#ffffff',
+          borderRadius: 'var(--border-radius-sm)',
+          fontSize: '0.85rem',
+          fontWeight: '600'
+        }}>
+          Registrar Novo Atendimento
+        </button>
+      </section>
 
-        {/* Abas (Tabs) */}
-        <div style={{ display: 'flex', gap: '1rem', padding: '0 2rem', borderBottom: '1px solid var(--border-color)', marginTop: '2rem', overflowX: 'auto' }}>
-          <div style={getTabStyle('informacoes')} onClick={() => setAbaAtiva('informacoes')}>Informações</div>
-          <div style={getTabStyle('historico_agendamentos')} onClick={() => setAbaAtiva('historico_agendamentos')}>Histórico de agendamentos</div>
-          <div style={getTabStyle('historico_atendimentos')} onClick={() => setAbaAtiva('historico_atendimentos')}>Histórico de atendimentos</div>
-          <div style={getTabStyle('observacoes')} onClick={() => setAbaAtiva('observacoes')}>Observações</div>
-        </div>
-
-        {/* Conteúdo da Aba Ativa (Informações) */}
-        {abaAtiva === 'informacoes' && (
-          <div style={{ padding: '2rem' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '1.5rem' }}>Informações do cliente</h3>
-            
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem' }}>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Nome</span>
-                <p style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{cliente.nome}</p>
-              </div>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Preferências</span>
-                <p style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{cliente.preferencias}</p>
-              </div>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Telefone</span>
-                <p style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{cliente.telefone}</p>
-              </div>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Observações</span>
-                <p style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{cliente.observacoes}</p>
-              </div>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Data de nascimento</span>
-                <p style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{cliente.dataNascimento}</p>
-              </div>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Endereço</span>
-                <p style={{ fontWeight: '500', color: 'var(--text-primary)' }}>{cliente.endereco}</p>
-              </div>
-            </div>
-          </div>
-        )}
+      {/* Seleção de Abas Técnicas */}
+      <div style={{ display: 'flex', gap: '1rem', borderBottom: '1px solid var(--border-color)' }}>
+        <button
+          onClick={() => setAbaAtiva('prontuario')}
+          style={{
+            padding: '0.75rem 0.5rem',
+            fontSize: '0.9rem',
+            fontWeight: '600',
+            color: abaAtiva === 'prontuario' ? 'var(--color-primary)' : 'var(--text-muted)',
+            borderBottom: abaAtiva === 'prontuario' ? '2px solid var(--color-primary)' : '2px solid transparent'
+          }}
+        >
+          Ficha Clínica & Anamnese
+        </button>
+        <button
+          onClick={() => setAbaAtiva('historico')}
+          style={{
+            padding: '0.75rem 0.5rem',
+            fontSize: '0.9rem',
+            fontWeight: '600',
+            color: abaAtiva === 'historico' ? 'var(--color-primary)' : 'var(--text-muted)',
+            borderBottom: abaAtiva === 'historico' ? '2px solid var(--color-primary)' : '2px solid transparent'
+          }}
+        >
+          Histórico de Atendimentos (UC06)
+        </button>
       </div>
 
-      {/* Tabela de Últimos Atendimentos */}
-      <div style={{ backgroundColor: 'var(--color-surface)', borderRadius: 'var(--border-radius-md)', boxShadow: 'var(--shadow-sm)', border: '1px solid var(--border-color)' }}>
-        <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)' }}>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: '600', color: 'var(--text-primary)' }}>Últimos atendimentos</h3>
-        </div>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead>
-              <tr style={{ backgroundColor: 'var(--color-background)', borderBottom: '1px solid var(--border-color)' }}>
-                <th style={{ padding: '1rem 1.5rem', fontWeight: '600', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Data</th>
-                <th style={{ padding: '1rem 1.5rem', fontWeight: '600', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Serviço</th>
-                <th style={{ padding: '1rem 1.5rem', fontWeight: '600', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Profissional</th>
-                <th style={{ padding: '1rem 1.5rem', fontWeight: '600', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ultimosAtendimentos.map((atendimento) => (
-                <tr key={atendimento.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                  <td style={{ padding: '1rem 1.5rem', color: 'var(--text-primary)', fontWeight: '500', fontSize: '0.9rem' }}>{atendimento.data}</td>
-                  <td style={{ padding: '1rem 1.5rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{atendimento.servico}</td>
-                  <td style={{ padding: '1rem 1.5rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{atendimento.profissional}</td>
-                  <td style={{ padding: '1rem 1.5rem' }}>
-                    <span style={{ backgroundColor: 'var(--color-success-bg)', color: 'var(--color-success)', padding: '0.2rem 0.6rem', borderRadius: 'var(--border-radius-sm)', fontSize: '0.75rem', fontWeight: '600' }}>
-                      {atendimento.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {/* Conteúdo Aba: Prontuário Clínico */}
+      {abaAtiva === 'prontuario' && (
+        <section className="card-interactive" style={{ padding: '1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
+          <div>
+            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Condição Diabética</span>
+            <p style={{ fontWeight: '600', color: 'var(--text-primary)', marginTop: '0.2rem' }}>{cliente.diabetes}</p>
+          </div>
+          <div>
+            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Sensibilidade e Dor</span>
+            <p style={{ fontWeight: '600', color: 'var(--text-primary)', marginTop: '0.2rem' }}>{cliente.sensibilidade}</p>
+          </div>
+          <div>
+            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Alergias Conhecidas</span>
+            <p style={{ fontWeight: '600', color: 'var(--text-primary)', marginTop: '0.2rem' }}>{cliente.alergias}</p>
+          </div>
+          <div style={{ gridColumn: '1 / -1', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Recomendações e Observações Técnicas</span>
+            <p style={{ color: 'var(--text-secondary)', marginTop: '0.35rem', lineHeight: '1.6' }}>{cliente.observacoesClinicas}</p>
+          </div>
+        </section>
+      )}
 
+      {/* Conteúdo Aba: Histórico de Procedimentos */}
+      {abaAtiva === 'historico' && (
+        <section className="card-interactive" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {historicoProcedimentos.map((proc) => (
+            <div key={proc.id} style={{ paddingBottom: '1rem', borderBottom: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <strong style={{ fontSize: '0.95rem', color: 'var(--text-primary)' }}>{proc.servico}</strong>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{proc.data}</span>
+              </div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{proc.notas}</div>
+              <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', marginTop: '0.25rem' }}>
+                <span>Cobrado: <strong>{proc.valor}</strong></span>
+                <span style={{ color: 'var(--text-muted)' }}>|</span>
+                <span>Pagamento: <strong>{proc.pagamento}</strong></span>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
     </div>
   );
 }
