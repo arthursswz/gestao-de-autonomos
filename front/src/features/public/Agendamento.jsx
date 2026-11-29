@@ -1,269 +1,101 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { agendamentosService, calcularHorarioFinal } from '../../data/services/agendamentosService.js';
+import { clientesService } from '../../data/services/clientesService.js';
+import { servicosService } from '../../data/services/servicosService.js';
+
+const durationMinutes = (service) => {
+  const duration = service?.duracaoMinutos ?? Number(service?.duracao?.match(/\d+/)?.[0]);
+  return Number.isInteger(Number(duration)) && Number(duration) > 0 ? Number(duration) : null;
+};
+const normalizePhone = (phone) => (phone || '').replace(/\D/g, '');
+const todayISO = () => { const today = new Date(); return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`; };
+const inputStyle = { width: '100%', padding: '0.75rem', borderRadius: 'var(--border-radius-sm)', border: '1px solid var(--border-color)', backgroundColor: 'var(--color-background)', color: 'var(--text-primary)' };
 
 export function Agendamento() {
-  const [passo, setPasso] = useState(1);
-  
-  // Estado para armazenar as escolhas da cliente
-  const [reserva, setReserva] = useState({
-    servico: null,
-    data: '',
-    horario: '',
-    nome: '',
-    telefone: '',
-    observacoes: ''
-  });
+  const [step, setStep] = useState(1);
+  const [services, setServices] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [serviceId, setServiceId] = useState('');
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [notes, setNotes] = useState('');
+  const [times, setTimes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingTimes, setLoadingTimes] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  // --- DADOS MOCKADOS ---
-  const servicos = [
-    { id: 1, nome: 'Manicure Clássica', preco: 'R$ 50,00', duracao: '45 min', icone: '💅' },
-    { id: 2, nome: 'Podologia Avançada', preco: 'R$ 90,00', duracao: '60 min', icone: '🦶' },
-    { id: 3, nome: 'Spa dos Pés', preco: 'R$ 120,00', duracao: '60 min', icone: '✨' },
-    { id: 4, nome: 'Pedicure', preco: 'R$ 60,00', duracao: '45 min', icone: '🌸' },
-  ];
+  useEffect(() => {
+    let active = true;
+    Promise.all([servicosService.listar(), clientesService.listar()])
+      .then(([serviceRecords, clientRecords]) => {
+        if (!active) return;
+        setServices(serviceRecords.filter((item) => item.status !== 'Inativo'));
+        setClients(clientRecords);
+      })
+      .catch((loadError) => { if (active) setError(loadError.message || 'Não foi possível carregar os dados do agendamento.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
-  const dias = ['27/05 (Qua)', '28/05 (Qui)', '29/05 (Sex)', '30/05 (Sáb)'];
-  const horarios = ['09:00', '10:30', '14:00', '15:30', '17:00'];
+  const service = services.find((item) => String(item.id) === serviceId);
+  const duration = durationMinutes(service);
+  const matchingClient = useMemo(() => {
+    const normalized = normalizePhone(phone);
+    return normalized.length >= 8 ? clients.find((item) => normalizePhone(item.phone) === normalized) : null;
+  }, [clients, phone]);
 
-  // Funções de navegação entre os passos
-  const avancar = () => setPasso(atual => atual + 1);
-  const voltar = () => setPasso(atual => atual - 1);
+  useEffect(() => {
+    let active = true;
+    if (!date || !duration) { setTimes([]); setTime(''); return undefined; }
+    setLoadingTimes(true);
+    agendamentosService.disponibilidade.horariosLivres(date, duration)
+      .then((available) => { if (active) { setTimes(available); setTime((current) => available.includes(current) ? current : ''); } })
+      .catch((loadError) => { if (active) setError(loadError.message || 'Não foi possível consultar os horários.'); })
+      .finally(() => { if (active) setLoadingTimes(false); });
+    return () => { active = false; };
+  }, [date, duration]);
 
-  // Atualizar dados do formulário
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setReserva(prev => ({ ...prev, [name]: value }));
+  const confirmBooking = async () => {
+    setError(''); setSaving(true);
+    try {
+      if (!service || !duration || !date || !time || !name.trim() || !normalizePhone(phone)) throw new Error('Preencha os dados obrigatórios do agendamento.');
+      const endTime = calcularHorarioFinal(time, duration);
+      const availableTimes = await agendamentosService.disponibilidade.horariosLivres(date, duration);
+      if (!availableTimes.includes(time)) throw new Error('Esse horário acabou de ficar indisponível. Escolha outro horário.');
+      const currentClients = await clientesService.listar();
+      const client = currentClients.find((item) => normalizePhone(item.phone) === normalizePhone(phone))
+        ?? await clientesService.criar({ name: name.trim(), phone: phone.trim(), status: 'Ativa' });
+      await agendamentosService.criar({
+        date, startTime: time, endTime, clientId: client.id, client: client.name,
+        serviceId: service.id, service: service.nome, durationMinutes: duration,
+        status: 'Confirmado', notes: notes.trim(),
+      });
+      setName(client.name);
+      setStep(4);
+    } catch (saveError) { setError(saveError.message || 'Não foi possível confirmar o agendamento.'); }
+    finally { setSaving(false); }
   };
 
-  return (
-    <div style={{ 
-      minHeight: 'calc(100vh - 80px)', 
-      backgroundColor: 'var(--color-background)', 
-      display: 'flex', 
-      justifyContent: 'center', 
-      padding: '2rem 1rem' 
-    }}>
-      <div style={{ 
-        width: '100%', 
-        maxWidth: '600px', 
-        backgroundColor: 'var(--color-surface)', 
-        borderRadius: 'var(--border-radius-lg)', 
-        boxShadow: 'var(--shadow-md)', 
-        border: '1px solid var(--border-color)',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column'
-      }}>
-        
-        {/* Cabeçalho do Wizard */}
-        <div style={{ padding: '1.5rem 2rem', backgroundColor: 'var(--color-primary)', color: 'white', textAlign: 'center' }}>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.5rem' }}>Agendar Horário</h2>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', fontSize: '0.85rem', opacity: 0.9 }}>
-            <span style={{ fontWeight: passo === 1 ? '700' : '400' }}>1. Serviço</span> &gt;
-            <span style={{ fontWeight: passo === 2 ? '700' : '400' }}>2. Data</span> &gt;
-            <span style={{ fontWeight: passo === 3 ? '700' : '400' }}>3. Dados</span> &gt;
-            <span style={{ fontWeight: passo >= 4 ? '700' : '400' }}>4. Confirmar</span>
-          </div>
-        </div>
+  const next = () => { setError(''); setStep((current) => Math.min(3, current + 1)); };
+  const previous = () => { setError(''); setStep((current) => Math.max(1, current - 1)); };
+  const selectedDate = date ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`)) : '';
 
-        {/* Conteúdo Dinâmico com base no Passo Atual */}
-        <div style={{ padding: '2rem', flex: 1 }}>
-          
-          {/* PASSO 1: Escolha do Serviço */}
-          {passo === 1 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <h3 style={{ fontSize: '1.1rem', color: 'var(--text-primary)', textAlign: 'center' }}>Qual serviço deseja realizar?</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                {servicos.map(srv => (
-                  <div 
-                    key={srv.id}
-                    onClick={() => setReserva({ ...reserva, servico: srv })}
-                    style={{
-                      padding: '1rem',
-                      borderRadius: 'var(--border-radius-md)',
-                      border: reserva.servico?.id === srv.id ? '2px solid var(--color-primary)' : '1px solid var(--border-color)',
-                      backgroundColor: reserva.servico?.id === srv.id ? 'var(--color-background)' : 'var(--color-surface)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '1rem',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    }}
-                  >
-                    <div style={{ fontSize: '2rem' }}>{srv.icone}</div>
-                    <div style={{ flex: 1 }}>
-                      <h4 style={{ fontSize: '1rem', fontWeight: '600', color: 'var(--text-primary)' }}>{srv.nome}</h4>
-                      <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>⏱️ {srv.duracao}</span>
-                    </div>
-                    <div style={{ fontWeight: '700', color: 'var(--color-primary)' }}>{srv.preco}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* PASSO 2: Escolha de Data e Hora */}
-          {passo === 2 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-              <h3 style={{ fontSize: '1.1rem', color: 'var(--text-primary)', textAlign: 'center' }}>Escolha o melhor momento</h3>
-              
-              <div>
-                <span style={{ display: 'block', marginBottom: '0.75rem', fontWeight: '600', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>1. Selecione o dia:</span>
-                <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.5rem' }}>
-                  {dias.map(dia => (
-                    <button
-                      key={dia}
-                      onClick={() => setReserva({ ...reserva, data: dia, horario: '' })}
-                      style={{
-                        padding: '0.75rem 1rem',
-                        borderRadius: 'var(--border-radius-sm)',
-                        border: reserva.data === dia ? '2px solid var(--color-primary)' : '1px solid var(--border-color)',
-                        backgroundColor: reserva.data === dia ? 'var(--color-primary)' : 'var(--color-surface)',
-                        color: reserva.data === dia ? 'white' : 'var(--text-primary)',
-                        fontWeight: '600',
-                        fontSize: '0.85rem',
-                        whiteSpace: 'nowrap',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      {dia}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {reserva.data && (
-                <div>
-                  <span style={{ display: 'block', marginBottom: '0.75rem', fontWeight: '600', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>2. Horários disponíveis para {reserva.data}:</span>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
-                    {horarios.map(hora => (
-                      <button
-                        key={hora}
-                        onClick={() => setReserva({ ...reserva, horario: hora })}
-                        style={{
-                          padding: '0.6rem 1.25rem',
-                          borderRadius: 'var(--border-radius-sm)',
-                          border: reserva.horario === hora ? '2px solid var(--color-primary)' : '1px solid var(--border-color)',
-                          backgroundColor: reserva.horario === hora ? 'var(--color-background)' : 'var(--color-surface)',
-                          color: reserva.horario === hora ? 'var(--color-primary)' : 'var(--text-primary)',
-                          fontWeight: '600',
-                          fontSize: '0.9rem',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {hora}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* PASSO 3: Dados Pessoais */}
-          {passo === 3 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <h3 style={{ fontSize: '1.1rem', color: 'var(--text-primary)', textAlign: 'center' }}>Quase lá! Preencha os seus dados.</h3>
-              
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                  <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)' }}>Nome completo *</label>
-                  <input type="text" name="nome" value={reserva.nome} onChange={handleChange} placeholder="Como gosta de ser chamada?" style={{ padding: '0.75rem', borderRadius: 'var(--border-radius-sm)', border: '1px solid var(--border-color)', outline: 'none' }} />
-                </div>
-                
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                  <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)' }}>Telefone / WhatsApp *</label>
-                  <input type="tel" name="telefone" value={reserva.telefone} onChange={handleChange} placeholder="(00) 00000-0000" style={{ padding: '0.75rem', borderRadius: 'var(--border-radius-sm)', border: '1px solid var(--border-color)', outline: 'none' }} />
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                  <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)' }}>Alguma observação?</label>
-                  <textarea name="observacoes" value={reserva.observacoes} onChange={handleChange} placeholder="Ex: Sou diabética, unha inflamada, etc..." rows="3" style={{ padding: '0.75rem', borderRadius: 'var(--border-radius-sm)', border: '1px solid var(--border-color)', outline: 'none', resize: 'none' }}></textarea>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* PASSO 4: Resumo e Confirmação */}
-          {passo === 4 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-              <h3 style={{ fontSize: '1.1rem', color: 'var(--text-primary)', textAlign: 'center' }}>Resumo do Agendamento</h3>
-              
-              <div style={{ backgroundColor: 'var(--color-background)', padding: '1.5rem', borderRadius: 'var(--border-radius-md)', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-                  <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Serviço</span>
-                  <strong style={{ color: 'var(--text-primary)' }}>{reserva.servico?.nome}</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-                  <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Data e Hora</span>
-                  <strong style={{ color: 'var(--text-primary)' }}>{reserva.data} às {reserva.horario}</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-                  <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Profissional</span>
-                  <strong style={{ color: 'var(--text-primary)' }}>Ana Souza</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.1rem' }}>
-                  <span style={{ color: 'var(--text-primary)', fontWeight: '600' }}>Total a pagar</span>
-                  <strong style={{ color: 'var(--color-primary)' }}>{reserva.servico?.preco}</strong>
-                </div>
-              </div>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', textAlign: 'center' }}>O pagamento será realizado no local no dia do atendimento.</p>
-            </div>
-          )}
-          
-          {/* PASSO 5: Sucesso Final */}
-          {passo === 5 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', alignItems: 'center', textAlign: 'center', padding: '2rem 0' }}>
-              <div style={{ width: '80px', height: '80px', backgroundColor: 'var(--color-success-bg)', color: 'var(--color-success)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>✓</div>
-              <h2 style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--text-primary)' }}>Agendamento Confirmado!</h2>
-              <p style={{ color: 'var(--text-secondary)', lineHeight: '1.6' }}>Olá <strong>{reserva.nome}</strong>, o seu horário para <strong>{reserva.servico?.nome}</strong> está marcado para <strong>{reserva.data} às {reserva.horario}</strong>.</p>
-              <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Enviámos uma mensagem de confirmação para o seu WhatsApp.</p>
-              <Link to="/" style={{ marginTop: '1rem', padding: '0.8rem 2rem', border: '1px solid var(--color-primary)', color: 'var(--color-primary)', borderRadius: 'var(--border-radius-sm)', fontWeight: '600', textDecoration: 'none' }}>
-                Voltar ao Início
-              </Link>
-            </div>
-          )}
-
-        </div>
-
-        {/* Rodapé do Wizard (Botões de Controlo) */}
-        {passo < 5 && (
-          <div style={{ padding: '1.5rem 2rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', backgroundColor: 'var(--color-background)' }}>
-            
-            {passo > 1 ? (
-              <button onClick={voltar} style={{ padding: '0.75rem 1.5rem', color: 'var(--text-secondary)', fontWeight: '600' }}>Voltar</button>
-            ) : (
-              <Link to="/" style={{ padding: '0.75rem 1.5rem', color: 'var(--text-secondary)', fontWeight: '600' }}>Cancelar</Link>
-            )}
-
-            {passo < 4 ? (
-              <button 
-                onClick={avancar} 
-                disabled={(passo === 1 && !reserva.servico) || (passo === 2 && (!reserva.data || !reserva.horario)) || (passo === 3 && (!reserva.nome || !reserva.telefone))}
-                style={{ 
-                  padding: '0.75rem 2rem', 
-                  backgroundColor: 'var(--color-primary)', 
-                  color: 'white', 
-                  borderRadius: 'var(--border-radius-sm)', 
-                  fontWeight: '600',
-                  opacity: ((passo === 1 && !reserva.servico) || (passo === 2 && (!reserva.data || !reserva.horario)) || (passo === 3 && (!reserva.nome || !reserva.telefone))) ? 0.5 : 1,
-                  cursor: ((passo === 1 && !reserva.servico) || (passo === 2 && (!reserva.data || !reserva.horario)) || (passo === 3 && (!reserva.nome || !reserva.telefone))) ? 'not-allowed' : 'pointer'
-                }}
-              >
-                Próximo
-              </button>
-            ) : (
-              <button 
-                onClick={avancar} 
-                style={{ padding: '0.75rem 2rem', backgroundColor: 'var(--color-success)', color: 'white', borderRadius: 'var(--border-radius-sm)', fontWeight: '600' }}
-              >
-                Confirmar Agendamento
-              </button>
-            )}
-
-          </div>
-        )}
+  return <div style={{ minHeight: 'calc(100vh - 80px)', backgroundColor: 'var(--color-background)', display: 'flex', justifyContent: 'center', padding: '2rem 1rem' }}>
+    <div style={{ width: '100%', maxWidth: '600px', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--border-radius-lg)', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border-color)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '1.5rem 2rem', backgroundColor: 'var(--color-primary)', color: 'white', textAlign: 'center' }}><h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>Agendar horário</h2><div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', fontSize: '0.85rem' }}><span style={{ fontWeight: step === 1 ? 700 : 400 }}>1. Serviço</span> › <span style={{ fontWeight: step === 2 ? 700 : 400 }}>2. Data e horário</span> › <span style={{ fontWeight: step >= 3 ? 700 : 400 }}>3. Dados</span></div></div>
+      <div style={{ padding: '2rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        {loading && <p role="status" style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>Carregando serviços…</p>}
+        {!loading && step === 1 && <><h3 style={{ textAlign: 'center', color: 'var(--text-primary)' }}>Escolha um serviço</h3>{services.map((item) => <button type="button" key={item.id} onClick={() => setServiceId(String(item.id))} style={{ padding: '1rem', display: 'flex', justifyContent: 'space-between', gap: '1rem', textAlign: 'left', borderRadius: 'var(--border-radius-md)', border: serviceId === String(item.id) ? '2px solid var(--color-primary)' : '1px solid var(--border-color)', backgroundColor: serviceId === String(item.id) ? 'var(--color-background)' : 'var(--color-surface)' }}><span><strong style={{ color: 'var(--text-primary)' }}>{item.nome}</strong><br /><small style={{ color: 'var(--text-secondary)' }}>{item.duracao || 'Duração não cadastrada'}</small></span><strong style={{ color: 'var(--color-primary)' }}>{item.preco}</strong></button>)}</>}
+        {!loading && step === 2 && <><h3 style={{ textAlign: 'center', color: 'var(--text-primary)' }}>Escolha data e horário</h3><label style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Data<input type="date" min={todayISO()} value={date} onChange={(event) => setDate(event.target.value)} style={inputStyle} /></label><div><p style={{ marginBottom: '0.6rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Horários disponíveis</p>{loadingTimes ? <p role="status">Consultando horários…</p> : times.length ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>{times.map((item) => <button type="button" key={item} onClick={() => setTime(item)} style={{ padding: '0.6rem 1rem', borderRadius: 'var(--border-radius-sm)', border: time === item ? '2px solid var(--color-primary)' : '1px solid var(--border-color)', backgroundColor: time === item ? 'var(--color-primary)' : 'var(--color-surface)', color: time === item ? 'white' : 'var(--text-primary)', fontWeight: 600 }}>{item}</button>)}</div> : <p style={{ color: 'var(--text-secondary)' }}>{date ? 'Não há horários disponíveis para essa data e duração.' : 'Selecione uma data.'}</p>}</div></>}
+        {!loading && step === 3 && <><h3 style={{ textAlign: 'center', color: 'var(--text-primary)' }}>Seus dados</h3><label style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Nome completo *<input required value={name} onChange={(event) => setName(event.target.value)} style={inputStyle} /></label><label style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Telefone *<input required type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="(00) 00000-0000" style={inputStyle} /></label>{matchingClient && <p style={{ color: 'var(--color-success)' }}>Encontramos seu cadastro: {matchingClient.name}. Ele será reutilizado.</p>}<label style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Observações<textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows="3" style={inputStyle} /></label><div style={{ padding: '1rem', backgroundColor: 'var(--color-background)', borderRadius: 'var(--border-radius-md)', color: 'var(--text-secondary)' }}><strong style={{ color: 'var(--text-primary)' }}>{service?.nome}</strong><br />{selectedDate} às {time} · {duration} min · término às {duration ? calcularHorarioFinal(time, duration) : '—'}</div></>}
+        {step === 4 && <div style={{ textAlign: 'center', padding: '2rem 0' }}><div style={{ color: 'var(--color-success)', fontSize: '3rem' }}>✓</div><h2 style={{ color: 'var(--text-primary)' }}>Agendamento confirmado</h2><p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>{name}, seu atendimento de {service?.nome} foi salvo para {selectedDate} às {time}.</p><p style={{ color: 'var(--text-secondary)' }}>Término às {duration ? calcularHorarioFinal(time, duration) : ''}.</p><Link to="/" style={{ display: 'inline-block', marginTop: '1.5rem', color: 'var(--color-primary)', fontWeight: 600 }}>Voltar ao início</Link></div>}
+        {error && <p role="alert" style={{ padding: '0.75rem', backgroundColor: 'var(--color-danger-bg)', color: 'var(--color-danger)', borderRadius: 'var(--border-radius-sm)' }}>{error}</p>}
       </div>
+      {step < 4 && <div style={{ padding: '1.25rem 2rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', backgroundColor: 'var(--color-background)' }}>{step > 1 ? <button type="button" onClick={previous} style={{ padding: '0.7rem 1rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Voltar</button> : <Link to="/" style={{ padding: '0.7rem 1rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Cancelar</Link>}{step < 3 ? <button type="button" disabled={loading || (step === 1 && (!serviceId || !duration)) || (step === 2 && (!date || !time || loadingTimes))} onClick={next} style={{ padding: '0.7rem 1.5rem', background: 'var(--color-primary)', color: 'white', borderRadius: 'var(--border-radius-sm)', fontWeight: 600, opacity: loading ? 0.6 : 1 }}>Próximo</button> : <button type="button" disabled={saving} onClick={confirmBooking} style={{ padding: '0.7rem 1.5rem', background: 'var(--color-success)', color: 'white', borderRadius: 'var(--border-radius-sm)', fontWeight: 600 }}>{saving ? 'Salvando…' : 'Confirmar agendamento'}</button>}</div>}
     </div>
-  );
+  </div>;
 }
