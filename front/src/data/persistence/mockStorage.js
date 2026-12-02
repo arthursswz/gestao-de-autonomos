@@ -20,7 +20,7 @@ function writeStorage(key, value) {
   }
 }
 
-function ensureCollection(collection, initialData) {
+function ensureCollection(collection, initialData, migrateExisting) {
   const key = `${STORAGE_PREFIX}${collection}`;
   const existing = readStorage(key);
 
@@ -28,7 +28,12 @@ function ensureCollection(collection, initialData) {
     try {
       const parsed = JSON.parse(existing);
       if (!Array.isArray(parsed)) throw new Error('O conteúdo persistido não é uma lista.');
-      return parsed;
+      if (!migrateExisting) return parsed;
+
+      const migrated = migrateExisting(parsed);
+      if (!Array.isArray(migrated)) throw new Error('A migraÃ§Ã£o deve retornar uma lista.');
+      if (JSON.stringify(migrated) !== JSON.stringify(parsed)) writeStorage(key, migrated);
+      return migrated;
     } catch (error) {
       throw new Error(`Dados inválidos na coleção "${collection}": ${error.message}`);
     }
@@ -39,11 +44,11 @@ function ensureCollection(collection, initialData) {
   return clone(seededData);
 }
 
-export function createMockRepository(collection, initialData, { idPrefix = collection } = {}) {
+export function createMockRepository(collection, initialData, { idPrefix = collection, migrateExisting } = {}) {
   const key = `${STORAGE_PREFIX}${collection}`;
 
   function readAll() {
-    return ensureCollection(collection, initialData);
+    return ensureCollection(collection, initialData, migrateExisting);
   }
 
   function writeAll(records) {

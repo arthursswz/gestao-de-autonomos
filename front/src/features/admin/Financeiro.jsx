@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { financeiroService } from '../../data/services/financeiroService.js';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { financeiroService, metasFinanceirasService } from '../../data/services/index.js';
 
 const periodos = ['Hoje', 'Semana', 'Mês', 'Personalizado', 'Todos'];
 const cardStyle = {
@@ -154,6 +154,20 @@ export function Financeiro() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [agora, setAgora] = useState(() => new Date());
+  const [competenciaMeta, setCompetenciaMeta] = useState(() => {
+    const hoje = new Date();
+    return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+  });
+  const [metaMensal, setMetaMensal] = useState(null);
+  const [metaValor, setMetaValor] = useState('');
+  const [metaLoading, setMetaLoading] = useState(true);
+  const [metaSaving, setMetaSaving] = useState(false);
+  const [metaEditing, setMetaEditing] = useState(false);
+  const [metaError, setMetaError] = useState('');
+  const [metaLoadError, setMetaLoadError] = useState('');
+  const [metaSuccess, setMetaSuccess] = useState('');
+  const [metaRetry, setMetaRetry] = useState(0);
+  const metaSavingRef = useRef(false);
 
   const carregarMovimentacoes = useCallback(async () => {
     setLoading(true);
@@ -168,6 +182,26 @@ export function Financeiro() {
   }, []);
 
   useEffect(() => { carregarMovimentacoes(); }, [carregarMovimentacoes]);
+  useEffect(() => {
+    let ativo = true;
+    setMetaLoading(true);
+    setMetaError('');
+    setMetaLoadError('');
+    setMetaSuccess('');
+    setMetaEditing(false);
+    setMetaMensal(null);
+    setMetaValor('');
+    metasFinanceirasService.buscarPorCompetencia(competenciaMeta).then((meta) => {
+      if (!ativo) return;
+      setMetaMensal(meta);
+      setMetaValor(meta ? String(meta.valorMeta) : '');
+    }).catch((requestError) => {
+      if (ativo) setMetaLoadError(requestError.message || 'Não foi possível carregar a meta mensal.');
+    }).finally(() => {
+      if (ativo) setMetaLoading(false);
+    });
+    return () => { ativo = false; };
+  }, [competenciaMeta, metaRetry]);
   useEffect(() => {
     const timer = window.setInterval(() => setAgora(new Date()), 60_000);
     return () => window.clearInterval(timer);
@@ -287,6 +321,41 @@ export function Financeiro() {
     }
   }
 
+  async function salvarMeta(event) {
+    event.preventDefault();
+    if (metaSavingRef.current) return;
+    setMetaError('');
+    setMetaSuccess('');
+    const valorMeta = Number(String(metaValor).trim().replace(',', '.'));
+    if (!Number.isFinite(valorMeta) || valorMeta <= 0) {
+      setMetaError('Informe um valor de meta maior que zero.');
+      return;
+    }
+
+    metaSavingRef.current = true;
+    setMetaSaving(true);
+    try {
+      const salva = metaMensal
+        ? await metasFinanceirasService.atualizar(metaMensal.id, { valorMeta })
+        : await metasFinanceirasService.criar({ competencia: competenciaMeta, valorMeta });
+      setMetaMensal(salva);
+      setMetaValor(String(salva.valorMeta));
+      setMetaEditing(false);
+      setMetaSuccess(metaMensal ? 'Meta mensal atualizada com sucesso.' : 'Meta mensal cadastrada com sucesso.');
+    } catch (requestError) {
+      setMetaError(requestError.message || 'Não foi possível salvar a meta mensal.');
+    } finally {
+      metaSavingRef.current = false;
+      setMetaSaving(false);
+    }
+  }
+
+  function cancelarEdicaoMeta() {
+    setMetaValor(metaMensal ? String(metaMensal.valorMeta) : '');
+    setMetaEditing(false);
+    setMetaError('');
+  }
+
   async function excluir(item) {
     const descricao = obterDescricao(item);
     if (!window.confirm(`Excluir a movimentação "${descricao}"? Essa ação não pode ser desfeita.`)) return;
@@ -319,6 +388,47 @@ export function Financeiro() {
         </div>
         <button type="button" onClick={abrirNovo} style={{ padding: '0.7rem 1rem', backgroundColor: 'var(--color-primary)', color: '#fff', borderRadius: 'var(--border-radius-sm)', fontWeight: 600 }}>Nova movimentação</button>
       </header>
+
+      <section aria-labelledby="meta-mensal-title" style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <h2 id="meta-mensal-title" style={{ fontSize: '1.05rem', color: 'var(--text-primary)', fontWeight: 600 }}>Meta financeira mensal</h2>
+            <p style={{ marginTop: '0.3rem', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Defina um objetivo de valores recebidos para cada competência. A meta não é uma movimentação financeira.</p>
+          </div>
+          <label style={{ minWidth: '180px', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+            Competência
+            <input type="month" value={competenciaMeta} disabled={metaSaving} onChange={(event) => setCompetenciaMeta(event.target.value)} style={{ ...inputStyle, display: 'block', marginTop: '0.35rem' }} />
+          </label>
+        </header>
+
+        {metaLoading && <p role="status" style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>Carregando meta da competência…</p>}
+        {!metaLoading && metaLoadError && <div role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', color: 'var(--color-danger)', fontSize: '0.88rem' }}>
+          <span>{metaLoadError}</span>
+          <button type="button" onClick={() => setMetaRetry((current) => current + 1)} style={{ color: 'var(--color-primary)', fontWeight: 600 }}>Tentar novamente</button>
+        </div>}
+
+        {!metaLoading && !metaLoadError && metaMensal && !metaEditing && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <span style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Valor definido para {competenciaMeta}</span>
+            <strong style={{ color: 'var(--color-primary)', fontSize: '1.5rem' }}>{moeda(metaMensal.valorMeta)}</strong>
+          </div>
+          <button type="button" onClick={() => { setMetaValor(String(metaMensal.valorMeta)); setMetaError(''); setMetaSuccess(''); setMetaEditing(true); }} style={{ padding: '0.65rem 1rem', color: '#fff', backgroundColor: 'var(--color-primary)', borderRadius: 'var(--border-radius-sm)', fontWeight: 600 }}>Editar meta</button>
+        </div>}
+
+        {!metaLoading && !metaLoadError && (!metaMensal || metaEditing) && <form onSubmit={salvarMeta} style={{ display: 'grid', gap: '0.85rem' }}>
+          {!metaMensal && <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>Ainda não há meta cadastrada para esta competência.</p>}
+          <label style={{ maxWidth: '320px', color: 'var(--text-secondary)', fontSize: '0.88rem', fontWeight: 500 }}>
+            Valor da meta (R$) *
+            <input required type="number" min="0.01" step="0.01" value={metaValor} onChange={(event) => setMetaValor(event.target.value)} style={{ ...inputStyle, display: 'block', marginTop: '0.35rem' }} />
+          </label>
+          {metaError && <p role="alert" style={{ color: 'var(--color-danger)', fontSize: '0.88rem' }}>{metaError}</p>}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+            <button type="submit" disabled={metaSaving} style={{ padding: '0.65rem 1rem', color: '#fff', backgroundColor: 'var(--color-primary)', borderRadius: 'var(--border-radius-sm)', fontWeight: 600 }}>{metaSaving ? 'Salvando…' : metaMensal ? 'Salvar alterações' : 'Definir meta'}</button>
+            {metaMensal && <button type="button" disabled={metaSaving} onClick={cancelarEdicaoMeta} style={{ padding: '0.65rem 1rem', color: 'var(--text-secondary)', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius-sm)' }}>Cancelar edição</button>}
+          </div>
+        </form>}
+        {metaSuccess && !metaLoading && <p role="status" style={{ color: 'var(--color-success)', fontSize: '0.88rem' }}>{metaSuccess}</p>}
+      </section>
 
       <section aria-label="Filtros financeiros" style={{ ...cardStyle, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
         <div role="group" aria-label="Período" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>

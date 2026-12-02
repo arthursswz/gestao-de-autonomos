@@ -1,10 +1,11 @@
 import { appointments, dataDemonstracao, dias, horarios, timeSlots, legends } from '../mock/agendamentos.js';
 import { createMockRepository } from '../persistence/mockStorage.js';
+import { migrarAgendamentosDemonstracao } from '../migrations/demoDataMigration.js';
 import { clientesService } from './clientesService.js';
 import { servicosService } from './servicosService.js';
 
 const initialAgenda = appointments.map((item, index) => ({ id: `agenda-inicial-${index + 1}`, ...item }));
-const agenda = createMockRepository('agendamentos', initialAgenda);
+const agenda = createMockRepository('agendamentos', initialAgenda, { migrateExisting: migrarAgendamentosDemonstracao });
 const disponibilidade = createMockRepository('agendamentos-disponibilidade', () => [
   { id: 'disponibilidade-1', dias, horarios, timeSlots, legends },
 ], { idPrefix: 'disponibilidade' });
@@ -59,7 +60,31 @@ export function calcularHorarioFinal(startTime, durationMinutes) {
   return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
 }
 
-async function validate(data) {
+export function converterPrecoServico(preco) {
+  if (typeof preco === 'number') {
+    if (Number.isFinite(preco) && preco > 0 && Math.round(preco * 100) / 100 === preco) return preco;
+    throw new Error('O serviço selecionado não possui um preço válido maior que zero.');
+  }
+
+  if (typeof preco !== 'string' || !preco.trim()) {
+    throw new Error('O serviço selecionado não possui preço cadastrado.');
+  }
+
+  let valor = preco.trim().replace(/^R\$\s*/i, '').replace(/\s/g, '');
+  if (valor.includes(',')) valor = valor.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(?:\.\d{3})+$/.test(valor)) valor = valor.replace(/\./g, '');
+  if (!/^\d+(?:\.\d{1,2})?$/.test(valor)) {
+    throw new Error('O preço do serviço selecionado é inválido.');
+  }
+
+  const numerico = Number(valor);
+  if (!Number.isFinite(numerico) || numerico <= 0) {
+    throw new Error('O serviço selecionado não possui um preço válido maior que zero.');
+  }
+  return Math.round(numerico * 100) / 100;
+}
+
+async function validate(data, { validarPrecoAtual = false, exigirValorContratado = true } = {}) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new TypeError('Os dados do agendamento devem ser um objeto.');
   const fields = ['date', 'startTime', 'endTime', 'clientId', 'client', 'serviceId', 'service', 'status'];
   const missing = fields.filter((field) => data[field] === undefined || data[field] === null || String(data[field]).trim() === '');
@@ -77,6 +102,14 @@ async function validate(data) {
   const [client, service] = await Promise.all([clientesService.buscarPorId(data.clientId), servicosService.buscarPorId(data.serviceId)]);
   if (!client) throw new Error('O cliente selecionado não existe mais.');
   if (!service) throw new Error('O serviço selecionado não existe mais.');
+  const valorContratado = data.valorContratado;
+  const valorAusente = data.valorContratado === undefined || data.valorContratado === null || data.valorContratado === '';
+  if ((exigirValorContratado || !valorAusente) && (typeof valorContratado !== 'number' || !Number.isFinite(valorContratado) || valorContratado <= 0 || Math.round(valorContratado * 100) / 100 !== valorContratado)) {
+    throw new Error('Informe um preço contratado válido e maior que zero.');
+  }
+  if (validarPrecoAtual && Math.round(valorContratado * 100) !== Math.round(converterPrecoServico(service.preco) * 100)) {
+    throw new Error('O preço do serviço mudou. Atualize a seleção antes de salvar o agendamento.');
+  }
   const catalogDuration = Number(service.duracaoMinutos ?? service.duracao?.match(/\d+/)?.[0]);
   if (!Number.isInteger(catalogDuration) || catalogDuration !== Number(data.durationMinutes)) throw new Error('A duração do agendamento precisa corresponder à duração cadastrada do serviço.');
 }
@@ -110,7 +143,7 @@ export const agendamentosService = {
   async listar() { return listarAgenda(); },
   buscarPorId: async (id) => (await listarAgenda()).find((item) => String(item.id) === String(id)) ?? null,
   async criar(data) {
-    await validate(data);
+    await validate(data, { validarPrecoAtual: true });
     const records = await listarAgenda();
     ensureNoConflict(data, records);
     return agenda.criar(data);
@@ -120,8 +153,30 @@ export const agendamentosService = {
     const existing = records.find((item) => String(item.id) === String(id));
     if (!existing) throw new Error(`Agendamento com ID "${id}" não encontrado.`);
     const updated = { ...existing, ...changes, id: existing.id };
-    if (updated.clientId && updated.serviceId && updated.durationMinutes) await validate(updated);
-    else validateLegacyAppointment(updated);
+    const serviceChanged = String(updated.serviceId ?? '') !== String(existing.serviceId ?? '');
+    if (serviceChanged) {
+      const service = updated.serviceId ? await servicosService.buscarPorId(updated.serviceId) : null;
+      if (!service) throw new Error('Selecione um serviço válido para atualizar o preço contratado.');
+      updated.valorContratado = converterPrecoServico(service.preco);
+    } else if (Object.hasOwn(existing, 'valorContratado')) {
+      // O preço é um snapshot: alterações de data, horário, cliente ou status não o recalculam.
+      updated.valorContratado = existing.valorContratado;
+    } else {
+      // Não inferir o preço de agendamentos legados pelo catálogo atual.
+      delete updated.valorContratado;
+    }
+
+    if (updated.clientId && updated.serviceId && updated.durationMinutes) {
+      await validate(updated, {
+        validarPrecoAtual: serviceChanged,
+        exigirValorContratado: serviceChanged || existing.valorContratado !== undefined,
+      });
+    } else {
+      validateLegacyAppointment(updated);
+      if (serviceChanged && (!Number.isFinite(updated.valorContratado) || updated.valorContratado <= 0)) {
+        throw new Error('O novo serviço não possui um preço válido maior que zero.');
+      }
+    }
     ensureNoConflict(updated, records, id);
     return agenda.atualizar(id, updated);
   },

@@ -23,10 +23,10 @@ export const kpis = [
   ];
 
 export const movimentacoes = [
-    { id: 1, data: '26/05', cliente: 'Maria Silva', servico: 'Manicure', valor: 'R$ 80,00', pagamento: 'PIX', status: 'Recebido' },
-    { id: 2, data: '26/05', cliente: 'Juliana Santos', servico: 'Podologia', valor: 'R$ 120,00', pagamento: 'Cartão', status: 'Recebido' },
-    { id: 3, data: '25/05', cliente: 'Ana Costa', servico: 'Manicure', valor: 'R$ 70,00', pagamento: 'Dinheiro', status: 'Recebido' },
-    { id: 4, data: '25/05', cliente: 'Camila Oliveira', servico: 'Podologia', valor: 'R$ 150,00', pagamento: 'PIX', status: 'Pendente' },
+    { id: 1, data: '2026-05-26', cliente: 'Maria Silva', servico: 'Manicure', valor: 'R$ 80,00', pagamento: 'PIX', status: 'Recebido' },
+    { id: 2, data: '2026-05-26', cliente: 'Juliana Santos', servico: 'Podologia', valor: 'R$ 120,00', pagamento: 'Cartão', status: 'Recebido' },
+    { id: 3, data: '2026-05-25', cliente: 'Ana Costa', servico: 'Manicure', valor: 'R$ 70,00', pagamento: 'Dinheiro', status: 'Recebido' },
+    { id: 4, data: '2026-05-25', cliente: 'Camila Oliveira', servico: 'Podologia', valor: 'R$ 150,00', pagamento: 'PIX', status: 'Pendente' },
   ];
 
 export const formasPagamento = [

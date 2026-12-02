@@ -12,10 +12,10 @@ export const timeSlots = [
 ];
 
 export const appointments = [
-  { date: dataDemonstracao, startTime: '08:00', endTime: '09:00', client: 'Maria Silva', service: 'Manicure', status: 'Confirmado' },
-  { date: dataDemonstracao, startTime: '09:30', endTime: '10:30', client: 'Juliana Santos', service: 'Podologia', status: 'Confirmado' },
-  { date: dataDemonstracao, startTime: '11:00', endTime: '12:00', client: 'Ana Costa', service: 'Manicure', status: 'Confirmado' },
-  { date: dataDemonstracao, startTime: '14:00', endTime: '15:00', client: 'Camila Oliveira', service: 'Podologia', status: 'Confirmado' },
+  { date: dataDemonstracao, startTime: '08:00', endTime: '09:00', client: 'Maria Silva', service: 'Pedicure Completa', serviceId: 5, status: 'Confirmado' },
+  { date: dataDemonstracao, startTime: '09:30', endTime: '10:30', client: 'Juliana Santos', service: 'Spa dos Pés', serviceId: 2, status: 'Confirmado' },
+  { date: dataDemonstracao, startTime: '11:00', endTime: '12:00', client: 'Ana Costa', service: 'Pedicure Completa', serviceId: 5, status: 'Confirmado' },
+  { date: dataDemonstracao, startTime: '14:00', endTime: '15:00', client: 'Camila Oliveira', service: 'Spa dos Pés', serviceId: 2, status: 'Confirmado' },
   { date: dataDemonstracao, startTime: '15:30', endTime: '16:30', client: 'Fernanda Lima', service: 'Manicure', status: 'Confirmado' },
 ];
 

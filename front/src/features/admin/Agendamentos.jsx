@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { agendamentosService, calcularHorarioFinal } from '../../data/services/agendamentosService.js';
+import { agendamentosService, calcularHorarioFinal, converterPrecoServico } from '../../data/services/agendamentosService.js';
 import { clientesService } from '../../data/services/clientesService.js';
 import { servicosService } from '../../data/services/servicosService.js';
 
@@ -22,23 +22,38 @@ export function FormAgendamento({ appointment, clientes, servicos, onClose, onSa
     : [];
   const initialClientId = appointment?.clientId ?? (matchingClients.length === 1 ? matchingClients[0].id : '__legacy__');
   const initialServiceId = appointment?.serviceId ?? (matchingServices.length === 1 ? matchingServices[0].id : '__legacy__');
+  const initialServiceSelection = String(initialServiceId ?? '');
   const [form, setForm] = useState({
-    clientId: String(initialClientId ?? ''), serviceId: String(initialServiceId ?? ''),
+    clientId: String(initialClientId ?? ''), serviceId: initialServiceSelection,
     date: appointment?.date ?? '', startTime: appointment?.startTime ?? '', status: appointment?.status ?? 'Confirmado',
   });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const selectedService = servicos.find((item) => String(item.id) === form.serviceId);
+  const serviceChanged = Boolean(appointment) && form.serviceId !== initialServiceSelection;
+  let precoAtualSelecionado = null;
+  try {
+    if (selectedService) precoAtualSelecionado = converterPrecoServico(selectedService.preco);
+  } catch { /* O erro de preço é mostrado ao salvar, sem interromper a edição do registro. */ }
+  const formatarPreco = (valor) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
 
   const save = async (event) => {
     event.preventDefault(); setError(''); setSaving(true);
     try {
       const client = clientes.find((item) => String(item.id) === form.clientId);
-      const service = servicos.find((item) => String(item.id) === form.serviceId);
+      const service = selectedService;
       const legacyClient = appointment && (form.clientId === '__legacy__' || !form.clientId);
-      const legacyService = appointment && (form.serviceId === '__legacy__' || !form.serviceId);
+      const legacyService = appointment && (
+        form.serviceId === '__legacy__' || !form.serviceId
+        || (!appointment.serviceId && !serviceChanged)
+      );
       const duration = service ? durationMinutes(service) : appointment?.durationMinutes;
       if (!appointment && (!client || !service || !duration)) throw new Error('Selecione um cliente e um serviço com duração cadastrada.');
       if (service && !duration) throw new Error('O serviço selecionado não possui duração cadastrada.');
+      if ((!appointment || serviceChanged) && !service) throw new Error('Selecione um serviço válido.');
+      const valorContratado = !appointment || serviceChanged
+        ? converterPrecoServico(service?.preco)
+        : appointment?.valorContratado;
       const oldStartMinutes = Number(appointment?.startTime?.slice(0, 2)) * 60 + Number(appointment?.startTime?.slice(3, 5));
       const oldEndMinutes = Number(appointment?.endTime?.slice(0, 2)) * 60 + Number(appointment?.endTime?.slice(3, 5));
       const legacyDuration = oldEndMinutes - oldStartMinutes;
@@ -54,6 +69,7 @@ export function FormAgendamento({ appointment, clientes, servicos, onClose, onSa
         serviceId: legacyService ? appointment.serviceId : service?.id,
         service: legacyService ? appointment.service : service.nome,
         durationMinutes: legacyService ? appointment.durationMinutes : duration, status: form.status,
+        ...(valorContratado !== undefined ? { valorContratado } : {}),
       };
       if (appointment) await agendamentosService.atualizar(appointment.id, data);
       else await agendamentosService.criar(data);
@@ -67,7 +83,7 @@ export function FormAgendamento({ appointment, clientes, servicos, onClose, onSa
       <h2 id="agendamento-form-title" style={{ color: 'var(--color-primary)', marginBottom: '1.25rem' }}>{appointment ? 'Editar agendamento' : 'Novo agendamento'}</h2>
       <form onSubmit={save} style={{ display: 'grid', gap: '1rem' }}>
         <label>Cliente<select required={!appointment} value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })} style={fieldStyle}><option value="">Selecione</option>{appointment && form.clientId === '__legacy__' && <option value="__legacy__">Original: {appointment.client}</option>}{clientes.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.phone}</option>)}</select>{appointment && form.clientId === '__legacy__' && <small style={{ color: 'var(--text-secondary)' }}>Cadastro legado sem vínculo; o texto original será mantido.</small>}</label>
-        <label>Serviço<select required={!appointment} value={form.serviceId} onChange={(e) => setForm({ ...form, serviceId: e.target.value })} style={fieldStyle}><option value="">Selecione</option>{appointment && form.serviceId === '__legacy__' && <option value="__legacy__">Original: {appointment.service}</option>}{servicos.filter((item) => item.status !== 'Inativo').map((item) => <option key={item.id} value={item.id}>{item.nome} · {item.duracao || 'duração não cadastrada'}</option>)}</select>{appointment && form.serviceId === '__legacy__' && <small style={{ color: 'var(--text-secondary)' }}>Sem correspondência inequívoca; o serviço original será mantido.</small>}</label>
+        <label>Serviço<select required={!appointment} value={form.serviceId} onChange={(e) => setForm({ ...form, serviceId: e.target.value })} style={fieldStyle}><option value="">Selecione</option>{appointment && form.serviceId === '__legacy__' && <option value="__legacy__">Original: {appointment.service}</option>}{servicos.filter((item) => item.status !== 'Inativo' || String(item.id) === String(appointment?.serviceId)).map((item) => <option key={item.id} value={item.id}>{item.nome} · {item.duracao || 'duração não cadastrada'}</option>)}</select>{!appointment && selectedService && <small style={{ display: 'block', color: 'var(--text-secondary)' }}>Preço contratado: {precoAtualSelecionado === null ? 'inválido ou não cadastrado' : formatarPreco(precoAtualSelecionado)}.</small>}{appointment && !serviceChanged && Number.isFinite(Number(appointment.valorContratado)) && <small style={{ display: 'block', color: 'var(--text-secondary)' }}>Preço contratado preservado: {formatarPreco(Number(appointment.valorContratado))}.</small>}{appointment && form.serviceId === '__legacy__' && <small style={{ display: 'block', color: 'var(--text-secondary)' }}>Sem correspondência inequívoca; o serviço original será mantido.</small>}{appointment && !appointment.valorContratado && <small style={{ display: 'block', color: 'var(--text-secondary)' }}>Este agendamento antigo não possui preço contratado registrado. O preço atual não será presumido.</small>}{appointment && serviceChanged && <small style={{ display: 'block', color: 'var(--color-primary)' }}>Ao trocar o serviço, o preço contratado será atualizado para o preço atual de {precoAtualSelecionado === null ? 'valor inválido ou não cadastrado' : formatarPreco(precoAtualSelecionado)}.</small>}</label>
         <label>Data<input required type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} style={fieldStyle} /></label>
         <label>Início<input required type="time" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} style={fieldStyle} /></label>
         <label>Status<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} style={fieldStyle}><option>Confirmado</option><option>Em andamento</option><option>Concluído</option></select></label>
