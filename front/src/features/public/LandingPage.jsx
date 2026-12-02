@@ -1,12 +1,8 @@
 import React from 'react';
+import { servicosLandingPage as servicos } from '../../data/mock/servicos.js';
 import { Link } from 'react-router-dom';
 
 export function LandingPage() {
-  const servicos = [
-    { icone: '💅', titulo: 'Manicure Clássica', descricao: 'Cuidado completo para as suas mãos, com hidratação e esmaltação perfeita.', preco: 'A partir de R$ 50' },
-    { icone: '🦶', titulo: 'Podologia Avançada', descricao: 'Tratamento especializado para calos, unhas encravadas e saúde dos pés.', preco: 'A partir de R$ 90' },
-    { icone: '✨', titulo: 'Spa dos Pés', descricao: 'Relaxamento profundo com esfoliação, massagem e hidratação intensiva.', preco: 'A partir de R$ 120' },
-  ];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>

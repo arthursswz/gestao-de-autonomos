@@ -5,6 +5,7 @@ import { AdminLayout } from './components/layouts/AdminLayout';
 // Páginas Administrativas
 import { Dashboard } from './features/admin/Dashboard';
 import { Agenda } from './features/admin/Agenda';
+import { Agendamentos } from './features/admin/Agendamentos';
 import { Clientes } from './features/admin/Clientes';
 import { ClienteDetalhe } from './features/admin/ClienteDetalhe';
 import { Servicos } from './features/admin/Servicos';
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Dashboard />} />
           <Route path="agenda" element={<Agenda />} />
+          <Route path="agendamentos" element={<Agendamentos />} />
           <Route path="clientes" element={<Clientes />} />
           <Route path="clientes/:id" element={<ClienteDetalhe />} />
           <Route path="servicos" element={<Servicos />} />

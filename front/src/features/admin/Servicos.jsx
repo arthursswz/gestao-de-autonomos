@@ -1,17 +1,32 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { servicosService } from '../../data/services/index.js';
 
 export function Servicos() {
   const [abaAtiva, setAbaAtiva] = useState('Todos');
+  const [servicos, setServicos] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
+
+  useEffect(() => {
+    let ativo = true;
+
+    servicosService.listar()
+      .then(dados => {
+        if (ativo) setServicos(dados);
+      })
+      .catch(() => {
+        if (ativo) setErro('Não foi possível carregar os serviços.');
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   // --- DADOS MOCKADOS ---
-  const servicos = [
-    { id: 1, nome: 'Manicure Clássica', categoria: 'Manicure', duracao: '45 min', preco: 'R$ 70,00', status: 'Ativo' },
-    { id: 2, nome: 'Spa dos Pés', categoria: 'Podologia', duracao: '60 min', preco: 'R$ 120,00', status: 'Ativo' },
-    { id: 3, nome: 'Limpeza de Unhas', categoria: 'Manicure', duracao: '30 min', preco: 'R$ 50,00', status: 'Ativo' },
-    { id: 4, nome: 'Tratamento de Calos', categoria: 'Podologia', duracao: '45 min', preco: 'R$ 100,00', status: 'Ativo' },
-    { id: 5, nome: 'Pedicure Completa', categoria: 'Manicure', duracao: '60 min', preco: 'R$ 90,00', status: 'Ativo' },
-    { id: 6, nome: 'Hidratação dos Pés', categoria: 'Podologia', duracao: '45 min', preco: 'R$ 110,00', status: 'Ativo' },
-  ];
 
   const categorias = ['Todos', 'Manicure', 'Podologia'];
 
@@ -93,7 +108,11 @@ export function Servicos() {
 
         {/* Grelha de Cartões de Serviço */}
         <div style={{ padding: '1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1.5rem' }}>
-          {servicos
+          {carregando ? (
+            <p style={{ color: 'var(--text-secondary)' }}>Carregando serviços...</p>
+          ) : erro ? (
+            <p role="alert" style={{ color: 'var(--text-secondary)' }}>{erro}</p>
+          ) : servicos
             .filter(servico => abaAtiva === 'Todos' || servico.categoria === abaAtiva)
             .map(servico => (
             <div key={servico.id} style={{
