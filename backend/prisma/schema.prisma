@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Professional {
+  id          String            @id @default(cuid())
+  fullName    String            @map("full_name") @db.VarChar(120)
+  phone       String?           @db.VarChar(30)
+  email       String?           @db.VarChar(160)
+  businessName String?          @map("business_name") @db.VarChar(120)
+  address     String?           @db.VarChar(255)
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+  clients     Client[]
+  appointments Appointment[]
+  availabilities Availability[]
+  services    Service[]
+
+  @@map("professionals")
+}
+
+model Client {
+  id             String        @id @default(cuid())
+  professionalId String        @map("professional_id")
+  name           String        @db.VarChar(120)
+  phone          String        @db.VarChar(30)
+  notes          String?       @db.Text
+  active         Boolean       @default(true)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  appointments   Appointment[]
+
+  @@index([professionalId, active])
+  @@map("clients")
+}
+
+model Service {
+  id             String        @id @default(cuid())
+  professionalId String        @map("professional_id")
+  name           String        @db.VarChar(120)
+  category       String?       @db.VarChar(80)
+  durationMinutes Int          @map("duration_minutes")
+  price          Decimal       @db.Decimal(10, 2)
+  active         Boolean       @default(true)
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  appointments   Appointment[]
+
+  @@index([professionalId, active])
+  @@map("services")
+}
+
+model Appointment {
+  id             String        @id @default(cuid())
+  professionalId String        @map("professional_id")
+  clientId       String        @map("client_id")
+  serviceId      String        @map("service_id")
+  date           DateTime      @db.Date
+  startTime      String        @map("start_time") @db.VarChar(5)
+  endTime        String        @map("end_time") @db.VarChar(5)
+  durationMinutes Int          @map("duration_minutes")
+  status         String        @default("Confirmado") @db.VarChar(30)
+  notes          String?       @db.Text
+  contractedPrice Decimal?     @map("contracted_price") @db.Decimal(10, 2)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  client         Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  service        Service       @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([professionalId, date, status])
+  @@index([clientId])
+  @@map("appointments")
+}
+
+model Availability {
+  id             String        @id @default(cuid())
+  professionalId String        @map("professional_id")
+  dayOfWeek      Int           @map("day_of_week")
+  startTime      String        @map("start_time") @db.VarChar(5)
+  endTime        String        @map("end_time") @db.VarChar(5)
+  breakStart     String?       @map("break_start") @db.VarChar(5)
+  breakEnd       String?       @map("break_end") @db.VarChar(5)
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@unique([professionalId, dayOfWeek])
+  @@map("availabilities")
+}

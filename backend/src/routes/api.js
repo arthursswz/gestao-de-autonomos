@@ -1,0 +1,20 @@
+import { Router } from 'express';
+import * as controller from '../controllers/apiController.js';
+
+export const api = Router();
+api.get('/clients', controller.getClients);
+api.post('/clients', controller.createClient);
+api.get('/clients/:id', controller.getClient);
+api.put('/clients/:id', controller.updateClient);
+api.delete('/clients/:id', controller.deleteClient);
+api.get('/professional', controller.getProfessional);
+api.post('/professional', controller.updateProfessional);
+api.put('/professional', controller.updateProfessional);
+api.get('/services', controller.getServices);
+api.get('/appointments', controller.getAppointments);
+api.post('/appointments', controller.createAppointment);
+api.patch('/appointments/:id', controller.updateAppointment);
+api.post('/appointments/:id/cancel', (req, res, next) => { req.body = { ...req.body, status: 'Cancelado' }; next(); }, controller.updateAppointment);
+api.get('/availability', controller.getAvailability);
+api.get('/availability/config', controller.getAvailabilityConfig);
+api.put('/availability', controller.setAvailability);
