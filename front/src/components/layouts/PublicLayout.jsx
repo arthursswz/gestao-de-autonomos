@@ -25,7 +25,7 @@ export function PublicLayout() {
       </header>
       <main className="public-main"><Outlet /></main>
       <footer className="public-footer">
-        <div className="section-wrap footer-main"><div className="footer-brand"><Link to="/">Maria das Graças</Link><p>Podologia e Manicure</p></div><div className="footer-links"><a href="/#servicos">Serviços</a><a href="/#sobre">Sobre</a><a href="/#localizacao">Local de atendimento</a><Link to="/agendamento">Agendamento</Link></div></div>
+        <div className="section-wrap footer-main"><div className="footer-brand"><Link to="/">Maria das Graças</Link><p>Podologia e Manicure</p></div><div className="footer-links"><a href="/#servicos">Serviços</a><a href="/#sobre">Sobre</a><a href="/#localizacao">Local de atendimento</a><Link to="/agendamento">Agendamento</Link><Link to="/login">Área profissional</Link></div></div>
         <div className="section-wrap footer-bottom"><span>© {new Date().getFullYear()} Maria das Graças</span><span>Podologia e Manicure</span></div>
       </footer>
     </div>

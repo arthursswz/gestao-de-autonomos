@@ -11,7 +11,7 @@ const cardStyle = {
 };
 
 const mutedStyle = { color: 'var(--text-secondary)', fontSize: '0.82rem', lineHeight: 1.5 };
-const chartSecondary = '#b89482';
+const chartSecondary = '#C77B96';
 
 function formatarCompacto(value) {
   return new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }).format(value);

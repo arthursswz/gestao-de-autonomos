@@ -35,6 +35,6 @@ export const agendamentosService = {
   disponibilidade: {
     obter: () => apiRequest('/availability/config'),
     configurar: (days) => apiRequest('/availability', { method: 'PUT', body: { days } }),
-    horariosLivres: (date, durationMinutes) => apiRequest(`/availability?date=${encodeURIComponent(date)}&durationMinutes=${encodeURIComponent(durationMinutes)}`),
+    horariosLivres: (date, serviceId) => apiRequest(`/availability?date=${encodeURIComponent(date)}&serviceId=${encodeURIComponent(serviceId)}`),
   },
 };

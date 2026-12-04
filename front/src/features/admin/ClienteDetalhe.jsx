@@ -77,7 +77,7 @@ export function ClienteDetalhe() {
           <section style={{ backgroundColor: 'var(--color-surface)', borderRadius: 'var(--border-radius-md)', boxShadow: 'var(--shadow-sm)', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
             <div style={{ padding: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-                <div aria-hidden="true" style={{ width: '64px', height: '64px', flex: '0 0 64px', borderRadius: '50%', backgroundColor: '#e9d5d5', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', fontWeight: 700 }}>{initials}</div>
+                <div aria-hidden="true" style={{ width: '64px', height: '64px', flex: '0 0 64px', borderRadius: '50%', backgroundColor: 'var(--color-secondary)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', fontWeight: 700 }}>{initials}</div>
                 <div>
                   <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>{cliente.name}</h1>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{cliente.phone}</p>

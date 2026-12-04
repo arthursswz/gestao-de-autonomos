@@ -10,6 +10,7 @@ import { Clientes } from './features/admin/Clientes';
 import { ClienteDetalhe } from './features/admin/ClienteDetalhe';
 import { Servicos } from './features/admin/Servicos';
 import { Financeiro } from './features/admin/Financeiro';
+import { Configuracoes } from './features/admin/Configuracoes';
 
 // Páginas Públicas
 import { LandingPage } from './features/public/LandingPage';
@@ -40,7 +41,7 @@ export default function App() {
           <Route path="clientes/:id" element={<ClienteDetalhe />} />
           <Route path="servicos" element={<Servicos />} />
           <Route path="financeiro" element={<Financeiro />} />
-          <Route path="configuracoes" element={<h2>Configurações do Sistema</h2>} />
+          <Route path="configuracoes" element={<Configuracoes />} />
         </Route>
       </Routes>
     </BrowserRouter>

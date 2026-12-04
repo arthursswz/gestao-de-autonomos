@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { financeiroService, metasFinanceirasService } from '../../data/services/index.js';
+import { handleDialogKeyDown } from '../../components/accessibleDialog.js';
 
 const periodos = ['Hoje', 'Semana', 'Mês', 'Personalizado', 'Todos'];
 const cardStyle = {
@@ -494,7 +495,7 @@ export function Financeiro() {
         </section>
       </>}
 
-      {modalAberto && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setModalAberto(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', backgroundColor: 'rgba(0,0,0,0.45)' }}>
+      {modalAberto && <div role="presentation" onKeyDown={(event) => { if (event.key === 'Escape' && !saving) handleDialogKeyDown(event, () => setModalAberto(false)); else if (event.key === 'Tab') handleDialogKeyDown(event, () => setModalAberto(false)); }} onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setModalAberto(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', backgroundColor: 'rgba(0,0,0,0.45)' }}>
         <section role="dialog" aria-modal="true" aria-labelledby="form-title" style={{ width: 'min(100%, 560px)', maxHeight: '90vh', overflowY: 'auto', ...cardStyle }}>
           <h2 id="form-title" style={{ color: 'var(--text-primary)', fontSize: '1.2rem', fontWeight: 700, marginBottom: '1.25rem' }}>{registroEditado ? 'Editar movimentação' : 'Nova movimentação'}</h2>
           <form onSubmit={salvar} style={{ display: 'grid', gap: '1rem' }}>

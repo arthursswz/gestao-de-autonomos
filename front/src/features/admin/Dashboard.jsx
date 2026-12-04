@@ -208,7 +208,7 @@ export function Dashboard() {
         .dashboard-quick-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem; }
         .dashboard-quick-actions a,.dashboard-next-empty a { padding:.62rem .8rem; border-radius:var(--border-radius-sm); background:var(--color-primary); color:var(--text-inverse); font-size:.8rem; font-weight:600; }
         .dashboard-highlights { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); align-items:stretch; gap:1rem; min-width:0; }
-        .dashboard-next-card { display:flex; flex-direction:column; align-items:flex-start; gap:.7rem; min-width:0; padding:1.4rem; border-radius:var(--border-radius-md); background:linear-gradient(145deg,var(--color-primary),var(--color-primary-hover)); color:var(--text-inverse); }
+        .dashboard-next-card { display:flex; flex-direction:column; align-items:flex-start; gap:.7rem; min-width:0; padding:1.4rem; border-radius:var(--border-radius-md); background:var(--color-wine); color:var(--text-inverse); }
         .dashboard-next-card-heading { display:flex; justify-content:space-between; align-items:center; width:100%; gap:1rem; }
         .dashboard-next-card-heading p { color:rgba(255,255,255,.78); font-size:.78rem; }
         .dashboard-next-card-heading h2 { margin-top:.2rem; color:var(--text-inverse); font-size:1.05rem; }
@@ -245,12 +245,12 @@ export function Dashboard() {
         .dashboard-activity-list { min-width:0; padding:1.35rem; border:1px solid var(--border-color); border-radius:var(--border-radius-md); background:var(--color-surface); }
         .dashboard-service-chart { min-width:0; }
         .dashboard-stack { display:flex; flex-direction:column; gap:1.25rem; min-width:0; }
-        .dashboard-summary { display:flex; flex-direction:column; gap:1.1rem; padding:1.35rem; border-radius:var(--border-radius-md); background:linear-gradient(155deg,var(--color-primary) 0%,var(--color-primary-hover) 100%); color:var(--text-inverse); box-shadow:none; min-width:0; }
+        .dashboard-summary { display:flex; flex-direction:column; gap:1.1rem; padding:1.35rem; border-radius:var(--border-radius-md); background:var(--color-wine); color:var(--text-inverse); box-shadow:none; min-width:0; }
         .dashboard-summary-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem; }
         .dashboard-summary-title { display:flex; align-items:center; gap:.6rem; color:var(--text-inverse); font-size:1.05rem; font-weight:600; }
-        .dashboard-summary-icon { width:34px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:var(--border-radius-sm); color:var(--color-secondary); background:rgba(244,236,228,.14); }
+        .dashboard-summary-icon { width:34px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:var(--border-radius-sm); color:var(--color-secondary); background:rgba(243,221,229,.14); }
         .dashboard-summary-icon svg { width:17px; height:17px; }
-        .dashboard-period-badge { padding:.22rem .65rem; border:1px solid rgba(244,236,228,.25); border-radius:999px; background:rgba(244,236,228,.14); color:var(--color-secondary); font-size:.72rem; }
+        .dashboard-period-badge { padding:.22rem .65rem; border:1px solid rgba(243,221,229,.25); border-radius:999px; background:rgba(243,221,229,.14); color:var(--color-secondary); font-size:.72rem; }
         .dashboard-period-filters { display:flex; flex-wrap:wrap; gap:.25rem; }
         .dashboard-period-filters button { padding:.4rem .55rem; border:1px solid transparent; border-radius:var(--border-radius-sm); color:rgba(255,255,255,.86); font-size:.76rem; font-weight:600; }
         .dashboard-period-filters button[aria-pressed="true"] { background:var(--color-secondary); color:var(--color-primary); }
@@ -260,7 +260,7 @@ export function Dashboard() {
         .dashboard-summary-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
         .dashboard-summary-value { padding:.75rem .8rem; border:1px solid rgba(255,255,255,.13); border-radius:var(--border-radius-sm); background:rgba(255,255,255,.08); min-width:0; }
         .dashboard-summary-value.balance { grid-column:1/-1; }
-        .dashboard-summary-value span { display:block; margin-bottom:.25rem; color:rgba(244,236,228,.86); font-size:.74rem; }
+        .dashboard-summary-value span { display:block; margin-bottom:.25rem; color:rgba(243,221,229,.86); font-size:.74rem; }
         .dashboard-summary-value strong { display:block; color:var(--text-inverse); font-size:clamp(1.05rem,2vw,1.4rem); font-weight:700; overflow-wrap:anywhere; }
         .dashboard-summary-footer { border-top:1px solid rgba(255,255,255,.16); padding-top:.8rem; color:rgba(255,255,255,.9); font-size:.78rem; line-height:1.45; }
         .dashboard-agenda-header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:.75rem; margin-bottom:.85rem; }
@@ -277,8 +277,8 @@ export function Dashboard() {
         .dashboard-agenda-status { display:inline-flex; align-items:center; gap:.35rem; padding:.22rem .55rem; border-radius:999px; font-size:.7rem; font-weight:600; white-space:nowrap; }
         .dashboard-agenda-status::before { width:6px; height:6px; border-radius:50%; background:currentColor; content:''; }
         .dashboard-agenda-status.confirmado { background:var(--color-secondary); color:var(--color-primary); }
-        .dashboard-agenda-status.andamento { background:var(--color-warning-bg); color:#8a5200; }
-        .dashboard-agenda-status.concluido { background:var(--color-success-bg); color:#047857; }
+        .dashboard-agenda-status.andamento { background:var(--color-warning-bg); color:var(--color-warning); }
+        .dashboard-agenda-status.concluido { background:var(--color-success-bg); color:var(--color-success); }
         .dashboard-agenda-status.neutro { background:var(--color-background); color:var(--text-secondary); }
         @media (max-width:980px) { .dashboard-highlights { grid-template-columns:minmax(0,1fr); } .dashboard-activity-grid { grid-template-columns:minmax(0,1fr); } }
         @media (max-width:900px) { .dashboard-financial-indicators { grid-template-columns:repeat(2,minmax(0,1fr)); } }

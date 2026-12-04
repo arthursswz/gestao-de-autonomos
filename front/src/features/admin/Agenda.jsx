@@ -142,7 +142,7 @@ export function Agenda() {
   const openNewAppointment = async () => {
     setError('');
     try {
-      const [clientRecords, serviceRecords] = await Promise.all([clientesService.listar(), servicosService.listar()]);
+      const [clientRecords, serviceRecords] = await Promise.all([clientesService.listar(), servicosService.listarAdmin()]);
       setClients(clientRecords);
       setServices(serviceRecords);
       setFormOpen(true);
@@ -246,7 +246,7 @@ export function Agenda() {
               <button type="button" aria-label="Próximo período" onClick={() => navigate(1)} style={{ padding: '0.5rem', color: 'var(--text-secondary)', fontSize: '1.1rem' }}>›</button>
               <button type="button" onClick={goToday} style={{ padding: '0.45rem 0.75rem', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius-sm)', color: 'var(--color-primary)', fontWeight: 600, fontSize: '0.82rem' }}>Hoje</button>
             </div>
-            <div role="group" aria-label="Visualização da agenda" style={{ display: 'flex', backgroundColor: 'var(--color-background)', borderRadius: 'var(--border-radius-sm)', padding: '0.25rem' }}>
+            <div className="agenda-view-toggle" role="group" aria-label="Visualização da agenda" style={{ display: 'flex', backgroundColor: 'var(--color-background)', borderRadius: 'var(--border-radius-sm)', padding: '0.25rem' }}>
               {[['day', 'Dia'], ['week', 'Semana'], ['month', 'Mês']].map(([key, label]) => <button type="button" key={key} aria-pressed={view === key} onClick={() => setView(key)} style={{ padding: '0.45rem 0.85rem', backgroundColor: view === key ? 'var(--color-primary)' : 'transparent', color: view === key ? 'white' : 'var(--text-secondary)', borderRadius: '4px', fontWeight: 500, fontSize: '0.85rem' }}>{label}</button>)}
             </div>
           </div>

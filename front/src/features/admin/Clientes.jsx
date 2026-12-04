@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { clientesService } from '../../data/services/clientesService.js';
+import { handleDialogKeyDown } from '../../components/accessibleDialog.js';
 
 const initialForm = { name: '', phone: '', status: 'Ativa' };
 
@@ -40,7 +41,7 @@ export function ClienteForm({ cliente, onClose, onSaved }) {
   };
 
   return (
-    <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} style={{ position: 'fixed', inset: 0, zIndex: 200, backgroundColor: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+    <div role="presentation" onKeyDown={(event) => handleDialogKeyDown(event, onClose)} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} style={{ position: 'fixed', inset: 0, zIndex: 200, backgroundColor: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
       <section role="dialog" aria-modal="true" aria-labelledby="cliente-form-title" style={{ width: '100%', maxWidth: '480px', backgroundColor: 'var(--color-surface)', borderRadius: 'var(--border-radius-lg)', boxShadow: 'var(--shadow-md)', padding: '2rem' }}>
         <h2 id="cliente-form-title" style={{ color: 'var(--color-primary)', fontSize: '1.35rem', marginBottom: '1.5rem' }}>{cliente ? 'Editar cliente' : 'Novo cliente'}</h2>
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -139,19 +140,19 @@ export function Clientes() {
 
         {error && <p role="alert" style={{ margin: '1.25rem 1.5rem 0', padding: '0.8rem 1rem', backgroundColor: 'var(--color-danger-bg)', color: 'var(--color-danger)', borderRadius: 'var(--border-radius-sm)' }}>{error}</p>}
         {loading ? <p role="status" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>Carregando clientes…</p> : (
-          <div style={{ overflowX: 'auto', width: '100%' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '800px' }}>
+          <div className="admin-table-wrap" style={{ width: '100%' }}>
+            <table className="admin-data-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead><tr style={{ borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--color-background)' }}>
                 {['Nome', 'Telefone', 'Último atendimento', 'Status', 'Ações'].map((heading) => <th key={heading} scope="col" style={{ padding: '1rem 1.5rem', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.85rem' }}>{heading}</th>)}
               </tr></thead>
               <tbody>
                 {clientesFiltrados.map((cliente) => (
                   <tr key={cliente.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                    <td style={{ padding: '1rem 1.5rem' }}><Link to={`/admin/clientes/${cliente.id}`} style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}><span aria-hidden="true" style={{ width: '36px', height: '36px', flex: '0 0 36px', borderRadius: '50%', backgroundColor: 'var(--color-secondary)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.9rem' }}>{getInitials(cliente.name)}</span><span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{cliente.name}</span></Link></td>
-                    <td style={{ padding: '1rem 1.5rem', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{cliente.phone}</td>
-                    <td style={{ padding: '1rem 1.5rem', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{cliente.lastAppointment || '—'}</td>
-                    <td style={{ padding: '1rem 1.5rem' }}><span style={{ backgroundColor: cliente.status === 'Inativa' ? 'var(--color-warning-bg)' : 'var(--color-success-bg)', color: cliente.status === 'Inativa' ? 'var(--color-warning)' : 'var(--color-success)', padding: '0.25rem 0.6rem', borderRadius: 'var(--border-radius-sm)', fontSize: '0.75rem', fontWeight: 600 }}>{cliente.status || 'Ativa'}</span></td>
-                    <td style={{ padding: '1rem 1.5rem' }}><div style={{ display: 'flex', gap: '0.5rem' }}><button onClick={() => abrirEdicao(cliente)} style={actionButtonStyle}>Editar</button><button onClick={() => excluirCliente(cliente)} style={{ ...actionButtonStyle, color: 'var(--color-danger)' }}>Excluir</button></div></td>
+                    <td data-label="Cliente" style={{ padding: '1rem 1.5rem' }}><Link to={`/admin/clientes/${cliente.id}`} style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}><span aria-hidden="true" style={{ width: '36px', height: '36px', flex: '0 0 36px', borderRadius: '50%', backgroundColor: 'var(--color-secondary)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.9rem' }}>{getInitials(cliente.name)}</span><span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{cliente.name}</span></Link></td>
+                    <td data-label="Telefone" style={{ padding: '1rem 1.5rem', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{cliente.phone}</td>
+                    <td data-label="Último atendimento" style={{ padding: '1rem 1.5rem', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{cliente.lastAppointment || '—'}</td>
+                    <td data-label="Status" style={{ padding: '1rem 1.5rem' }}><span style={{ backgroundColor: cliente.status === 'Inativa' ? 'var(--color-warning-bg)' : 'var(--color-success-bg)', color: cliente.status === 'Inativa' ? 'var(--color-warning)' : 'var(--color-success)', padding: '0.25rem 0.6rem', borderRadius: 'var(--border-radius-sm)', fontSize: '0.75rem', fontWeight: 600 }}>{cliente.status || 'Ativa'}</span></td>
+                    <td data-label="Ações" style={{ padding: '1rem 1.5rem' }}><div style={{ display: 'flex', gap: '0.5rem' }}><button onClick={() => abrirEdicao(cliente)} style={actionButtonStyle}>Editar</button><button onClick={() => excluirCliente(cliente)} style={{ ...actionButtonStyle, color: 'var(--color-danger)' }}>Excluir</button></div></td>
                   </tr>
                 ))}
                 {!error && !clientesFiltrados.length && <tr><td colSpan="5" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>{clientes.length ? 'Nenhum cliente corresponde à busca e ao filtro.' : 'Nenhum cliente cadastrado.'}</td></tr>}

@@ -1,177 +1,54 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { servicosService } from '../../data/services/index.js';
+import { handleDialogKeyDown } from '../../components/accessibleDialog.js';
+
+const inputStyle = { width: '100%', padding: '0.7rem', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius-sm)', background: 'var(--color-background)', color: 'var(--text-primary)' };
+const blank = { name: '', description: '', category: '', durationMinutes: '', price: '' };
 
 export function Servicos() {
-  const [abaAtiva, setAbaAtiva] = useState('Todos');
   const [servicos, setServicos] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState(blank);
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    let ativo = true;
-
-    servicosService.listar()
-      .then(dados => {
-        if (ativo) setServicos(dados);
-      })
-      .catch(() => {
-        if (ativo) setErro('Não foi possível carregar os serviços.');
-      })
-      .finally(() => {
-        if (ativo) setCarregando(false);
-      });
-
-    return () => {
-      ativo = false;
-    };
+  const load = useCallback(async () => {
+    setError('');
+    try { setServicos(await servicosService.listarAdmin()); }
+    catch (requestError) { setError(requestError.message || 'Não foi possível carregar os serviços.'); }
+    finally { setLoading(false); }
   }, []);
+  useEffect(() => { load(); }, [load]);
 
-  // --- DADOS MOCKADOS ---
+  const open = (service = null) => {
+    setEditing(service);
+    setFormOpen(true);
+    setForm(service ? { name: service.name, description: service.description || '', category: service.category || '', durationMinutes: String(service.durationMinutes), price: String(service.price) } : blank);
+  };
+  const save = async (event) => {
+    event.preventDefault(); setSaving(true); setError('');
+    try {
+      const body = { ...form, durationMinutes: Number(form.durationMinutes), price: String(form.price) };
+      if (editing) await servicosService.atualizar(editing.id, body);
+      else await servicosService.criar(body);
+      setFormOpen(false); setEditing(null); await load();
+    } catch (requestError) { setError(requestError.message || 'Não foi possível salvar o serviço.'); }
+    finally { setSaving(false); }
+  };
+  const toggle = async (service) => {
+    try { await servicosService.definirAtivo(service.id, !service.active); await load(); }
+    catch (requestError) { setError(requestError.message || 'Não foi possível alterar o status.'); }
+  };
 
-  const categorias = ['Todos', 'Manicure', 'Podologia'];
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', height: '100%' }}>
-      
-      {/* Cabeçalho */}
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>Serviços</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Gerencie seus serviços e categorias</p>
-        </div>
-        <button style={{ 
-          padding: '0.6rem 1.25rem', 
-          backgroundColor: 'var(--color-primary)', 
-          color: 'white', 
-          borderRadius: 'var(--border-radius-sm)', 
-          fontWeight: '600', 
-          fontSize: '0.9rem' 
-        }}>
-          + Novo serviço
-        </button>
-      </header>
-
-      {/* Cartão Principal do Catálogo */}
-      <main style={{ 
-        backgroundColor: 'var(--color-surface)', 
-        borderRadius: 'var(--border-radius-md)', 
-        boxShadow: 'var(--shadow-sm)', 
-        border: '1px solid var(--border-color)',
-        display: 'flex',
-        flexDirection: 'column'
-      }}>
-        
-        {/* Abas de Categorias */}
-        <div style={{ display: 'flex', gap: '1rem', padding: '0 1.5rem', borderBottom: '1px solid var(--border-color)', overflowX: 'auto' }}>
-          {categorias.map(categoria => (
-            <button 
-              key={categoria}
-              onClick={() => setAbaAtiva(categoria)}
-              style={{
-                padding: '1rem 0.5rem',
-                fontWeight: '600',
-                fontSize: '0.9rem',
-                color: abaAtiva === categoria ? 'var(--color-primary)' : 'var(--text-secondary)',
-                borderBottom: abaAtiva === categoria ? '2px solid var(--color-primary)' : '2px solid transparent',
-                transition: 'all 0.2s',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {categoria}
-            </button>
-          ))}
-        </div>
-
-        {/* Barra de Pesquisa e Filtros */}
-        <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          <div style={{ position: 'relative', flex: '1 1 300px', maxWidth: '400px' }}>
-            <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>🔍</span>
-            <input 
-              type="text" 
-              placeholder="Buscar serviço..." 
-              style={{
-                width: '100%', padding: '0.6rem 1rem 0.6rem 2.5rem', borderRadius: 'var(--border-radius-sm)',
-                border: '1px solid var(--border-color)', backgroundColor: 'var(--color-background)',
-                outline: 'none', fontSize: '0.9rem'
-              }} 
-            />
-          </div>
-          <select style={{
-            padding: '0.6rem 1rem', borderRadius: 'var(--border-radius-sm)', border: '1px solid var(--border-color)',
-            backgroundColor: 'var(--color-surface)', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none'
-          }}>
-            <option>Status</option>
-            <option>Ativos</option>
-            <option>Inativos</option>
-          </select>
-        </div>
-
-        {/* Grelha de Cartões de Serviço */}
-        <div style={{ padding: '1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1.5rem' }}>
-          {carregando ? (
-            <p style={{ color: 'var(--text-secondary)' }}>Carregando serviços...</p>
-          ) : erro ? (
-            <p role="alert" style={{ color: 'var(--text-secondary)' }}>{erro}</p>
-          ) : servicos
-            .filter(servico => abaAtiva === 'Todos' || servico.categoria === abaAtiva)
-            .map(servico => (
-            <div key={servico.id} style={{
-              border: '1px solid var(--border-color)',
-              borderRadius: 'var(--border-radius-md)',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              transition: 'transform 0.2s, box-shadow 0.2s',
-              cursor: 'pointer'
-            }}>
-              
-              {/* Espaço reservado para Imagem */}
-              <div style={{ 
-                height: '140px', 
-                backgroundColor: 'var(--color-secondary)', 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                color: 'var(--color-primary)',
-                fontSize: '2rem'
-              }}>
-                {servico.categoria === 'Manicure' ? '💅' : '🦶'}
-              </div>
-
-              {/* Informações do Serviço */}
-              <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div>
-                    <h3 style={{ fontSize: '1rem', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>{servico.nome}</h3>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{servico.categoria}</span>
-                  </div>
-                  <button style={{ color: 'var(--text-muted)', fontWeight: 'bold' }}>⋮</button>
-                </div>
-                
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                  <span>⏱️ {servico.duracao}</span>
-                </div>
-                
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
-                  <span style={{ fontSize: '1.1rem', fontWeight: '700', color: 'var(--text-primary)' }}>{servico.preco}</span>
-                  <span style={{ 
-                    backgroundColor: 'var(--color-success-bg)', 
-                    color: 'var(--color-success)', 
-                    padding: '0.2rem 0.6rem', 
-                    borderRadius: 'var(--border-radius-sm)', 
-                    fontSize: '0.75rem', 
-                    fontWeight: '600' 
-                  }}>
-                    {servico.status}
-                  </span>
-                </div>
-              </div>
-              
-            </div>
-          ))}
-        </div>
-
-      </main>
-    </div>
-  );
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+    <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}><div><h1 style={{ fontSize: '1.75rem', color: 'var(--text-primary)' }}>Serviços</h1><p style={{ color: 'var(--text-secondary)' }}>Cadastre preços, duração e descrição dos atendimentos.</p></div><button onClick={() => open()} style={{ padding: '0.7rem 1.1rem', background: 'var(--color-primary)', color: 'white', borderRadius: 'var(--border-radius-sm)', fontWeight: 600 }}>+ Novo serviço</button></header>
+    {error && <p role="alert" style={{ color: 'var(--color-danger)' }}>{error}</p>}
+    <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '1rem' }}>
+      {loading ? <p role="status">Carregando serviços…</p> : servicos.map((service) => <article key={service.id} style={{ padding: '1.25rem', background: 'var(--color-surface)', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius-md)', opacity: service.active ? 1 : 0.7 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}><div><h2 style={{ fontSize: '1.05rem', color: 'var(--text-primary)' }}>{service.name}</h2><small style={{ color: 'var(--text-secondary)' }}>{service.category || 'Sem categoria'} · {service.durationMinutes} min</small></div><span>{service.active ? 'Ativo' : 'Inativo'}</span></div><p style={{ margin: '0.8rem 0', color: 'var(--text-secondary)', minHeight: '2.5rem' }}>{service.description || 'Sem descrição.'}</p><strong style={{ color: 'var(--color-primary)' }}>{service.preco}</strong><div style={{ display: 'flex', gap: '0.7rem', marginTop: '1rem' }}><button onClick={() => open(service)} style={{ color: 'var(--color-primary)', fontWeight: 600 }}>Editar</button><button onClick={() => toggle(service)} style={{ color: service.active ? 'var(--color-danger)' : 'var(--color-success)', fontWeight: 600 }}>{service.active ? 'Desativar' : 'Ativar'}</button></div></article>)}
+      {!loading && !servicos.length && <p>Nenhum serviço cadastrado.</p>}
+    </section>
+    {formOpen && <div role="presentation" onKeyDown={(event) => handleDialogKeyDown(event, () => setFormOpen(false))} onMouseDown={(event) => { if (event.target === event.currentTarget) setFormOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,.4)', display: 'grid', placeItems: 'center', padding: '1rem' }}><section role="dialog" aria-modal="true" aria-labelledby="service-form-title" style={{ width: '100%', maxWidth: 520, padding: '1.5rem', background: 'var(--color-surface)', borderRadius: 'var(--border-radius-md)' }}><h2 id="service-form-title" style={{ marginBottom: '1rem' }}>{editing ? 'Editar serviço' : 'Novo serviço'}</h2><form onSubmit={save} style={{ display: 'grid', gap: '0.8rem' }}>{[['name','Nome'],['description','Descrição'],['category','Categoria'],['durationMinutes','Duração (minutos)'],['price','Preço']].map(([key,label]) => <label key={key}>{label}{key === 'description' ? <textarea required value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} style={inputStyle} rows="3" /> : <input autoFocus={key === 'name'} required value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} type={key === 'durationMinutes' ? 'number' : key === 'price' ? 'number' : 'text'} min={key === 'durationMinutes' ? 1 : key === 'price' ? 0 : undefined} step={key === 'price' ? '0.01' : undefined} style={inputStyle} />}</label>)}{error && <p role="alert" style={{ color: 'var(--color-danger)' }}>{error}</p>}<div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}><button type="button" onClick={() => setFormOpen(false)}>Fechar</button><button disabled={saving} type="submit" style={{ padding: '0.65rem 1rem', background: 'var(--color-primary)', color: 'white', borderRadius: 'var(--border-radius-sm)' }}>{saving ? 'Salvando…' : 'Salvar'}</button></div></form></section></div>}
+  </div>;
 }

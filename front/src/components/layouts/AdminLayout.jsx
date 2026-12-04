@@ -1,4 +1,6 @@
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Outlet, Link, useLocation, Navigate, useNavigate } from 'react-router-dom';
+import { authSession } from '../../data/services/api.js';
 
 const iconPaths = {
   dashboard: <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="5" rx="1.5" /><rect x="13" y="10" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /></>,
@@ -11,115 +13,65 @@ const iconPaths = {
 };
 
 function NavIcon({ name }) {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ width: '1.2rem', height: '1.2rem', flexShrink: 0 }}>{iconPaths[name]}</svg>;
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><>{iconPaths[name]}</></svg>;
 }
+
+const navItems = [
+  { label: 'Visão geral', path: '/admin', icon: 'dashboard' },
+  { label: 'Agenda', path: '/admin/agenda', icon: 'calendar' },
+  { label: 'Agendamentos', path: '/admin/agendamentos', icon: 'appointments' },
+  { label: 'Clientes', path: '/admin/clientes', icon: 'clients' },
+  { label: 'Serviços', path: '/admin/servicos', icon: 'services' },
+  { label: 'Financeiro', path: '/admin/financeiro', icon: 'finance' },
+  { label: 'Configurações', path: '/admin/configuracoes', icon: 'settings' },
+];
 
 export function AdminLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggleRef = useRef(null);
+  if (!authSession.getToken()) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
-  const isActive = (path) => {
-    if (path === '/admin') return location.pathname === '/admin';
-    return location.pathname.startsWith(path);
+  const isActive = (path) => path === '/admin' ? location.pathname === path : location.pathname.startsWith(path);
+  const closeMenu = (returnFocus = window.matchMedia('(max-width: 700px)').matches) => {
+    setMenuOpen(false);
+    if (returnFocus) requestAnimationFrame(() => menuToggleRef.current?.focus());
   };
-
-  const navItems = [
-    { label: 'Dashboard', path: '/admin', icon: 'dashboard' },
-    { label: 'Agenda', path: '/admin/agenda', icon: 'calendar' },
-    { label: 'Agendamentos', path: '/admin/agendamentos', icon: 'appointments' },
-    { label: 'Clientes', path: '/admin/clientes', icon: 'clients' },
-    { label: 'Serviços', path: '/admin/servicos', icon: 'services' },
-    { label: 'Financeiro', path: '/admin/financeiro', icon: 'finance' },
-    { label: 'Configurações', path: '/admin/configuracoes', icon: 'settings' },
-  ];
+  const signOut = () => { authSession.clear(); navigate('/login', { replace: true }); };
 
   return (
-    <div className="page-container" style={{ display: 'flex', flexDirection: 'row', alignItems: 'stretch', minHeight: '100vh' }}>
-      {/* Sidebar Administrativa */}
-      <aside style={{
-        backgroundColor: 'var(--color-primary)',
-        color: 'var(--text-inverse)',
-        width: 'min(260px, 32vw)',
-        minWidth: '220px',
-        flexShrink: 0,
-        padding: '2rem 1.25rem',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        position: 'sticky',
-        top: 0,
-        alignSelf: 'flex-start',
-        height: '100vh',
-        minHeight: '100vh'
-      }}>
+    <div className="admin-shell">
+      <button ref={menuToggleRef} className="admin-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="admin-navigation" onClick={() => setMenuOpen(!menuOpen)}>
+        <span className="admin-menu-toggle-icon" aria-hidden="true"><i /><i /><i /></span>
+        <span>{menuOpen ? 'Fechar menu' : 'Menu'}</span>
+      </button>
+      {menuOpen && <button className="admin-drawer-scrim" aria-label="Fechar menu de navegação" onClick={closeMenu} />}
+      <aside id="admin-navigation" className={`admin-sidebar${menuOpen ? ' is-open' : ''}`} aria-label="Navegação administrativa" onKeyDown={(event) => { if (event.key === 'Escape') closeMenu(true); }}>
+        <button className="admin-drawer-close" type="button" onClick={() => closeMenu(true)}>Fechar navegação <span aria-hidden="true">×</span></button>
         <div>
-          <div style={{ marginBottom: '2.5rem', paddingLeft: '0.75rem' }}>
-            <h2 style={{ fontSize: '1.35rem', fontWeight: '700', letterSpacing: '-0.5px' }}>Beleza & Saúde</h2>
-            <span style={{ fontSize: '0.8rem', opacity: 0.7, textTransform: 'uppercase', letterSpacing: '1px' }}>Profissional</span>
-          </div>
-
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+          <Link className="admin-brand" to="/admin" onClick={closeMenu} aria-label="Maria das Graças, início da administração">
+            <span className="admin-brand-mark" aria-hidden="true">MG</span>
+            <span><strong>Maria das Graças</strong><small>Podologia</small></span>
+          </Link>
+          <p className="admin-nav-label">GERENCIAMENTO</p>
+          <nav className="admin-nav">
             {navItems.map((item) => {
               const active = isActive(item.path);
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  style={{
-                    padding: '0.8rem 1rem',
-                    borderRadius: 'var(--border-radius-sm)',
-                    fontWeight: active ? '700' : '600',
-                    backgroundColor: active ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
-                    color: 'var(--text-inverse)',
-                    transition: 'all 0.2s ease',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    fontSize: '0.95rem',
-                    minHeight: '2.75rem'
-                  }}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  <NavIcon name={item.icon} />
-                  {item.label}
-                </Link>
-              );
+              return <Link key={item.path} to={item.path} onClick={closeMenu} className={`admin-nav-link${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
+                <NavIcon name={item.icon} /><span>{item.label}</span>{active && <span className="admin-nav-indicator" aria-hidden="true" />}
+              </Link>;
             })}
           </nav>
         </div>
-
-        {/* Perfil no rodapé da Sidebar */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          padding: '0.75rem',
-          borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-          paddingTop: '1rem'
-        }}>
-          <div style={{
-            width: '38px',
-            height: '38px',
-            borderRadius: '50%',
-            backgroundColor: 'var(--color-secondary)',
-            color: 'var(--color-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontWeight: 'bold',
-            fontSize: '0.9rem'
-          }}>
-            AS
-          </div>
-          <div>
-            <p style={{ fontSize: '0.9rem', fontWeight: '600', lineHeight: '1.2' }}>Ana Souza</p>
-            <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>Profissional</span>
-          </div>
+        <div className="admin-sidebar-footer">
+          <div className="admin-profile-mark" aria-hidden="true">MG</div>
+          <div className="admin-profile-copy"><strong>Maria das Graças</strong><span>Podóloga</span></div>
+          <button className="admin-signout" onClick={signOut} type="button">Sair</button>
         </div>
       </aside>
-
-      {/* Área Principal de Conteúdo */}
-      <main style={{ flex: 1, minWidth: 0, minHeight: '100vh', padding: '2rem 2.5rem', backgroundColor: 'var(--color-background)' }}>
-        <Outlet />
+      <main className="admin-main" id="admin-main" onKeyDown={(event) => { if (event.key === 'Escape') closeMenu(); }}>
+        <div className="admin-content"><Outlet /></div>
       </main>
     </div>
   );

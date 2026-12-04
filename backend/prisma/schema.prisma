@@ -20,8 +20,21 @@ model Professional {
   appointments Appointment[]
   availabilities Availability[]
   services    Service[]
+  adminCredential AdminCredential?
 
   @@map("professionals")
+}
+
+model AdminCredential {
+  id             String       @id @default(cuid())
+  professionalId String       @unique @map("professional_id")
+  email          String       @unique @db.VarChar(160)
+  passwordHash   String       @map("password_hash") @db.VarChar(255)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  professional   Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@map("admin_credentials")
 }
 
 model Client {
@@ -44,6 +57,7 @@ model Service {
   id             String        @id @default(cuid())
   professionalId String        @map("professional_id")
   name           String        @db.VarChar(120)
+  description    String?       @db.Text
   category       String?       @db.VarChar(80)
   durationMinutes Int          @map("duration_minutes")
   price          Decimal       @db.Decimal(10, 2)
